@@ -24,6 +24,15 @@ class Product extends Model
         'layak_pakai'  => 'Layak Pakai',
     ];
 
+    public const USAGE_DURATIONS = [
+        'Belum pernah dipakai (Baru)' => 'Belum pernah dipakai (Baru)',
+        'Kurang dari 1 bulan'         => 'Kurang dari 1 bulan',
+        '1 - 3 bulan'                 => '1 - 3 bulan',
+        '3 - 6 bulan'                 => '3 - 6 bulan',
+        '6 - 12 bulan'                => '6 - 12 bulan',
+        'Lebih dari 1 tahun'          => 'Lebih dari 1 tahun',
+    ];
+
     public const LOCATIONS = [
         'ketintang'   => 'Kampus Ketintang',
         'lidah_wetan' => 'Kampus Lidah Wetan',
@@ -32,7 +41,7 @@ class Product extends Model
 
     protected $fillable = [
         'user_id', 'category_id', 'title', 'description', 'price',
-        'condition', 'campus_location', 'image_path',
+        'condition', 'usage_duration', 'campus_location', 'image_path',
         'status', 'buyer_id', 'sold_price', 'sold_at',
     ];
 
@@ -137,6 +146,11 @@ class Product extends Model
     protected function conditionLabel(): Attribute
     {
         return Attribute::get(fn () => self::CONDITIONS[$this->condition] ?? $this->condition);
+    }
+
+    protected function usageDurationLabel(): Attribute
+    {
+        return Attribute::get(fn () => self::USAGE_DURATIONS[$this->usage_duration] ?? $this->usage_duration);
     }
 
     protected function locationLabel(): Attribute

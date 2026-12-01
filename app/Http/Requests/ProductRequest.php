@@ -16,21 +16,22 @@ class ProductRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'title'       => trim(strip_tags((string) $this->title)),
-            'description' => trim(strip_tags((string) $this->description)),
+            'title'          => trim(strip_tags((string) $this->title)),
+            'usage_duration' => trim(strip_tags((string) $this->usage_duration)),
+            'description'    => trim(strip_tags((string) $this->description)),
         ]);
     }
 
     public function rules(): array
     {
         return [
-            'title'           => ['required', 'string', 'max:100'],
-            'category_id'     => ['required', 'exists:categories,id'],
-            'price'           => ['required', 'integer', 'min:0', 'max:1000000000'],
-            'condition'       => ['required', Rule::in(array_keys(Product::CONDITIONS))],
-            'campus_location' => ['required', Rule::in(array_keys(Product::LOCATIONS))],
-            'description'     => ['required', 'string', 'max:2000'],
-            'image'           => [
+            'title'          => ['required', 'string', 'max:100'],
+            'category_id'    => ['required', 'exists:categories,id'],
+            'price'          => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'condition'      => ['required', Rule::in(array_keys(Product::CONDITIONS))],
+            'usage_duration' => ['required', Rule::in(array_keys(Product::USAGE_DURATIONS))],
+            'description'    => ['required', 'string', 'max:2000'],
+            'image'          => [
                 $this->isMethod('post') ? 'required' : 'nullable',
                 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048',
             ],

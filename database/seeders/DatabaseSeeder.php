@@ -13,13 +13,23 @@ class DatabaseSeeder extends Seeder
     /**
      * Seed the application's database.
      */
-    public function run(): void
-    {
-        // User::factory(10)->create();
+   public function run(): void
+{
+    $categories = [
+        'Pakaian Pria',
+        'Pakaian Wanita',
+        'Sepatu & Alas Kaki',
+        'Tas & Aksesoris',
+        'Elektronik',
+        'Buku & Alat Tulis',
+        'Lainnya',
+    ];
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+    foreach ($categories as $name) {
+        \App\Models\Category::firstOrCreate(
+            ['slug' => \Illuminate\Support\Str::slug($name)],
+            ['name' => $name]
+        );
     }
+}
 }

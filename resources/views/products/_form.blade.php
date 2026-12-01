@@ -3,6 +3,7 @@
 <div>
     <label class="block text-sm font-medium mb-1">Judul Barang</label>
     <input type="text" name="title" value="{{ old('title', $editing ? $product->title : '') }}" required maxlength="100"
+           placeholder="Contoh: Baju Lorem"
            class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
     @error('title') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
 </div>
@@ -24,7 +25,8 @@
 
     <div>
         <label class="block text-sm font-medium mb-1">Harga (Rp)</label>
-        <input type="number" name="price" min="0" step="1" required
+        <input type="number" name="price" min="0" step="500" required
+               placeholder="Contoh: 75000"
                value="{{ old('price', $editing ? $product->price : '') }}"
                class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
         @error('price') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
@@ -44,22 +46,32 @@
     </div>
 
     <div>
-        <label class="block text-sm font-medium mb-1">Lokasi COD</label>
-        <select name="campus_location" required
+        <label class="block text-sm font-medium mb-1">Lama Pemakaian</label>
+        <select name="usage_duration" required
                 class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-            @foreach (\App\Models\Product::LOCATIONS as $value => $label)
-                <option value="{{ $value }}" @selected(old('campus_location', $editing ? $product->campus_location : '') === $value)>
-                    {{ $label }}
+            @php($durations = [
+                'Belum pernah dipakai (Baru)' => 'Belum pernah dipakai (Baru)',
+                'Kurang dari 1 bulan' => 'Kurang dari 1 bulan',
+                '1 - 3 bulan' => '1 - 3 bulan',
+                '3 - 6 bulan' => '3 - 6 bulan',
+                '6 - 12 bulan' => '6 - 12 bulan',
+                'Lebih dari 1 tahun' => 'Lebih dari 1 tahun',
+            ])
+            <option value="">Pilih lama pemakaian</option>
+            @foreach ($durations as $val => $text)
+                <option value="{{ $val }}" @selected(old('usage_duration', $editing ? ($product->usage_duration ?? '') : '') === $val)>
+                    {{ $text }}
                 </option>
             @endforeach
         </select>
-        @error('campus_location') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
+        @error('usage_duration') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
     </div>
 </div>
 
 <div>
-    <label class="block text-sm font-medium mb-1">Deskripsi</label>
+    <label class="block text-sm font-medium mb-1">Deskripsi & Detail Minus</label>
     <textarea name="description" rows="5" required maxlength="2000"
+              placeholder="Jelaskan ukuran (P x L), bahan, kelengkapan, serta minus/noda jika ada..."
               class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">{{ old('description', $editing ? $product->description : '') }}</textarea>
     @error('description') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
 </div>
