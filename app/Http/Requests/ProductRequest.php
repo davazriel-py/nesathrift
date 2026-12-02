@@ -24,6 +24,8 @@ class ProductRequest extends FormRequest
 
     public function rules(): array
     {
+        $isEdit = in_array(strtoupper((string) $this->input('_method')), ['PUT', 'PATCH'], true);
+
         return [
             'title'          => ['required', 'string', 'max:100'],
             'category_id'    => ['required', 'exists:categories,id'],
@@ -32,7 +34,7 @@ class ProductRequest extends FormRequest
             'usage_duration' => ['required', Rule::in(array_keys(Product::USAGE_DURATIONS))],
             'description'    => ['required', 'string', 'max:2000'],
             'image'          => [
-                $this->isMethod('post') ? 'required' : 'nullable',
+                $isEdit ? 'nullable' : 'required',
                 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048',
             ],
         ];

@@ -46,11 +46,33 @@
             </a>
         @endif
 
-        @can('update', $product)
-            <a href="{{ route('products.edit', $product) }}" class="mt-3 block text-center text-blue-600 font-medium">
-                Edit barang ini
-            </a>
-        @endcan
+        @if (auth()->user()?->can('update', $product) || auth()->user()?->can('delete', $product))
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-6 text-sm font-medium">
+                @can('update', $product)
+                    <a href="{{ route('products.edit', $product) }}" class="text-blue-600 hover:underline">
+                        Edit barang ini
+                    </a>
+                @endcan
+
+                @if (auth()->user()?->can('update', $product) && auth()->user()?->can('delete', $product))
+                    <span class="text-slate-300">|</span>
+                @endif
+
+                @can('delete', $product)
+                    <button type="button"
+                            onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
+                            class="text-red-600 hover:underline">
+                        Hapus barang
+                    </button>
+                @endcan
+            </div>
+        @endif
     </div>
 </div>
+
+@if (auth()->user()?->can('update', $product) && auth()->user()?->can('delete', $product))
+    <span class="text-slate-300 mx-3">|</span>
+@endif
+
+@include('components.delete-modal')
 @endsection

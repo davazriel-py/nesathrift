@@ -50,12 +50,11 @@
                 <a href="{{ route('products.edit', $product) }}" class="text-blue-600 font-medium">Edit</a>
             @endcan
             @can('delete', $product)
-                <form method="POST" action="{{ route('products.destroy', $product) }}"
-                      onsubmit="return confirm('Hapus barang ini? Tindakan ini tidak bisa dibatalkan.')">
-                    @csrf
-                    @method('DELETE')
-                    <button class="text-red-600">Hapus</button>
-                </form>
+                <button type="button"
+                        onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
+                        class="text-red-600 hover:underline text-right">
+                    Hapus
+                </button>
             @endcan
         </div>
     </div>
@@ -66,4 +65,6 @@
 @endforelse
 
 <div class="mt-4">{{ $products->links() }}</div>
+
+@include('components.delete-modal')
 @endsection
