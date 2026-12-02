@@ -31,7 +31,7 @@ class OtpController extends Controller
             return back()->withErrors(['otp' => 'Kode OTP salah atau sudah kedaluwarsa.']);
         }
 
-        return redirect()->route('home')->with('status', 'Akun berhasil diverifikasi. Selamat datang!');
+        return redirect()->route('dashboard')->with('status', 'Akun berhasil diverifikasi. Selamat datang!');
     }
 
     public function resend(Request $request, OtpService $otp)

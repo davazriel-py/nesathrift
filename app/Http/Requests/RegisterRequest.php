@@ -25,6 +25,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name'          => ['required', 'string', 'max:100'],
+            'username'      => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', 'unique:users,username'],
             'email'         => ['required', 'email:rfc', 'max:150', 'unique:users,email', 'ends_with:@mhs.unesa.ac.id'],
             'faculty'       => ['nullable', 'string', 'max:100'],
             'study_program' => ['nullable', 'string', 'max:100'],

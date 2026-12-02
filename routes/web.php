@@ -9,7 +9,13 @@ use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
 // Beranda sementara (diganti HomeController di Tahap 3)
-Route::view('/', 'home')->name('home');
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return redirect()->route('login'); // atau return view('welcome'); jika ingin menampilkan halaman depan untuk tamu
+})->name('home');
 
 // Detail barang (publik)
 Route::get('/barang/{product}', [ProductController::class, 'show'])

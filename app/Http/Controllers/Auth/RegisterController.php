@@ -24,6 +24,7 @@ class RegisterController extends Controller
 
         $user = User::create([
             'name'          => $data['name'],
+            'username'      => strtolower($data['username']),
             'email'         => $data['email'],
             'nim'           => $nim,
             'faculty'       => $data['faculty'] ?? null,

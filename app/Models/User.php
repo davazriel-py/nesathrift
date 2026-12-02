@@ -16,7 +16,7 @@ class User extends Authenticatable
     public const EMAIL_DOMAIN = '@mhs.unesa.ac.id';
 
     protected $fillable = [
-        'name', 'email', 'nim', 'faculty', 'study_program',
+        'name', 'username', 'email', 'nim', 'faculty', 'study_program',
         'whatsapp', 'avatar', 'password',
     ];
 

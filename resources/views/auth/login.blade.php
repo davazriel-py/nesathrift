@@ -3,25 +3,19 @@
 @section('content')
 <h1 class="text-xl font-semibold mb-5">Masuk</h1>
 
-@if (session('status'))
-    <div class="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-sm text-emerald-700">
-        {{ session('status') }}
-    </div>
-@endif
-
 <form method="POST" action="{{ route('login') }}" class="space-y-4">
     @csrf
 
     <div>
         <label class="block text-sm font-medium mb-1">Email UNESA</label>
-        <input type="email" name="email" value="{{ old('email') }}" required autofocus
+        <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="email"
                class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
         @error('email') <p class="text-red-600 text-sm mt-1">{{ $message }}</p> @enderror
     </div>
 
     <div>
         <label class="block text-sm font-medium mb-1">Password</label>
-        <input type="password" name="password" required
+        <input type="password" name="password" required autocomplete="current-password"
                class="w-full rounded-lg border border-slate-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
     </div>
 
@@ -31,7 +25,7 @@
         </label>
 
         <a href="{{ route('password.request') }}" class="text-blue-600 hover:underline font-medium">
-            Lupa Password?
+            Lupa password?
         </a>
     </div>
 
