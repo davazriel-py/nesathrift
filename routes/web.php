@@ -7,6 +7,15 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
+
+Route::get('/storage/{path}', function ($path) {
+    if (!Storage::disk('public')->exists($path)) {
+        abort(404);
+    }
+    return Response::file(Storage::disk('public')->path($path));
+})->where('path', '.*');
 
 // Beranda sementara (diganti HomeController di Tahap 3)
 Route::get('/', function () {
