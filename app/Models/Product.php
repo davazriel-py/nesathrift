@@ -160,7 +160,17 @@ class Product extends Model
 
     protected function imageUrl(): Attribute
     {
-        return Attribute::get(fn () => Storage::disk('public')->url($this->image_path));
+        return Attribute::get(function () {
+            if (! $this->image_path) {
+                return null;
+            }
+
+            if (str_starts_with($this->image_path, 'http')) {
+                return $this->image_path;
+            }
+
+            return Storage::disk('public')->url($this->image_path);
+        });
     }
 
     protected function whatsappChatUrl(): Attribute

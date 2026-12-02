@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\CloudinaryService;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 
@@ -29,7 +30,7 @@ class ProductController extends Controller
     {
         $data = $request->validated();
         unset($data['image']);
-        $data['image_path'] = $request->file('image')->store('products', 'public');
+        $data['image_path'] = CloudinaryService::upload($request->file('image'));
 
         // user_id otomatis diisi dari pengguna yang login
         $request->user()->products()->create($data);
@@ -55,8 +56,11 @@ class ProductController extends Controller
         unset($data['image']);
 
         if ($request->hasFile('image')) {
-            Storage::disk('public')->delete($product->image_path); // buang foto lama
-            $data['image_path'] = $request->file('image')->store('products', 'public');
+            // Hapus file lokal lama jika sebelumnya bukan URL Cloudinary
+            if ($product->image_path && !str_starts_with($product->image_path, 'http')) {
+                Storage::disk('public')->delete($product->image_path);
+            }
+            $data['image_path'] = CloudinaryService::upload($request->file('image'));
         }
 
         $product->update($data);
@@ -68,7 +72,9 @@ class ProductController extends Controller
     {
         Gate::authorize('delete', $product);
 
-        Storage::disk('public')->delete($product->image_path);
+        if ($product->image_path && !str_starts_with($product->image_path, 'http')) {
+            Storage::disk('public')->delete($product->image_path);
+        }
         $product->delete();
 
         return redirect()->route('dashboard')->with('status', 'Barang berhasil dihapus.');
