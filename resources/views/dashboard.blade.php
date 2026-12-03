@@ -36,7 +36,7 @@
             <p class="font-semibold truncate">{{ $product->title }}</p>
             <p class="text-blue-600 font-bold">{{ $product->formatted_price }}</p>
             <p class="text-xs text-slate-500 truncate">
-                {{ $product->category->name }} · {{ $product->condition_label }} · {{ $product->location_label }}
+                {{ $product->category->name }} · {{ $product->condition_label }} · {{ $product->usage_duration_label ?? '-' }}
             </p>
             <span class="inline-block mt-1 text-xs rounded-full px-2 py-0.5
                 {{ $product->isSold() ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700' }}">

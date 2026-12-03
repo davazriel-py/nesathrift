@@ -21,7 +21,9 @@
         <div class="flex flex-wrap gap-2 mt-3 text-xs">
             <span class="bg-slate-100 rounded-full px-3 py-1">{{ $product->category->name }}</span>
             <span class="bg-slate-100 rounded-full px-3 py-1">{{ $product->condition_label }}</span>
-            <span class="bg-slate-100 rounded-full px-3 py-1">{{ $product->location_label }}</span>
+            @if ($product->usage_duration_label)
+                <span class="bg-slate-100 rounded-full px-3 py-1">{{ $product->usage_duration_label }}</span>
+            @endif
         </div>
 
         <p class="mt-4 text-sm leading-relaxed">{!! nl2br(e($product->description)) !!}</p>
