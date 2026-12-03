@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            // Dibuat nullable() agar akun lama di database hosting tidak error
-            $table->string('username')->nullable()->unique()->after('name');
+            // Menambahkan kolom username setelah kolom id (dan membuatnya unik)
+            $table->string('username')->unique()->after('id');
         });
     }
 
