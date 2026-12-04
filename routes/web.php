@@ -6,8 +6,8 @@ use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/storage/{path}', function ($path) {
@@ -17,14 +17,8 @@ Route::get('/storage/{path}', function ($path) {
     return Response::file(Storage::disk('public')->path($path));
 })->where('path', '.*');
 
-// Beranda sementara (diganti HomeController di Tahap 3)
-Route::get('/', function () {
-    if (auth()->check()) {
-        return redirect()->route('dashboard');
-    }
-
-    return redirect()->route('login'); // atau return view('welcome'); jika ingin menampilkan halaman depan untuk tamu
-})->name('home');
+// Beranda (publik, langsung tampil saat membuka website)
+Route::get('/', [ProductController::class, 'index'])->name('home');
 
 // Detail barang (publik)
 Route::get('/barang/{product}', [ProductController::class, 'show'])

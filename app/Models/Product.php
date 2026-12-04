@@ -71,6 +71,11 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
@@ -161,15 +166,18 @@ class Product extends Model
     protected function imageUrl(): Attribute
     {
         return Attribute::get(function () {
-            if (! $this->image_path) {
+            $path = $this->image_path
+                ?? ($this->relationLoaded('images') ? $this->images->first()?->image_path : null);
+
+            if (! $path) {
                 return null;
             }
 
-            if (str_starts_with($this->image_path, 'http')) {
-                return $this->image_path;
+            if (str_starts_with($path, 'http')) {
+                return $path;
             }
 
-            return Storage::disk('public')->url($this->image_path);
+            return Storage::disk('public')->url($path);
         });
     }
 

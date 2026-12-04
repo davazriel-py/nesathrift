@@ -68,6 +68,16 @@ class User extends Authenticatable
         return $this->email_verified_at !== null;
     }
 
+    public function isUnesaStudent(): bool
+    {
+        return str_ends_with(strtolower($this->email), self::EMAIL_DOMAIN);
+    }
+
+    public function isUnesaVerified(): bool
+    {
+        return $this->isUnesaStudent() && $this->hasVerifiedOtp();
+    }
+
     public function canResendOtp(int $cooldownSeconds = 60): bool
     {
         return $this->otp_sent_at === null

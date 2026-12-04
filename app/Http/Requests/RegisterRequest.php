@@ -26,7 +26,7 @@ class RegisterRequest extends FormRequest
         return [
             'name'          => ['required', 'string', 'max:100'],
             'username'      => ['required', 'string', 'min:3', 'max:30', 'alpha_dash', 'unique:users,username'],
-            'email'         => ['required', 'email:rfc', 'max:150', 'unique:users,email', 'ends_with:@mhs.unesa.ac.id'],
+            'email'         => ['required', 'email:rfc', 'max:150', 'unique:users,email'],
             'faculty'       => ['nullable', 'string', 'max:100'],
             'study_program' => ['nullable', 'string', 'max:100'],
             'whatsapp'      => ['nullable', 'regex:/^628\d{8,12}$/'],
@@ -37,9 +37,8 @@ class RegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'email.ends_with' => 'Hanya email mahasiswa UNESA (@mhs.unesa.ac.id) yang boleh mendaftar.',
-            'email.unique'    => 'Email ini sudah terdaftar.',
-            'whatsapp.regex'  => 'Nomor WhatsApp harus berformat 628xxxxxxxxxx.',
+            'email.unique'   => 'Email ini sudah terdaftar.',
+            'whatsapp.regex' => 'Nomor WhatsApp harus berformat 628xxxxxxxxxx.',
         ];
     }
 

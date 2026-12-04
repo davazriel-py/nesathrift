@@ -1,31 +1,52 @@
-<div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 transition-opacity" style="backdrop-filter: blur(4px);">
-    <div id="deleteModalBox" style="max-width: 340px; width: 100%;" class="scale-95 opacity-0 rounded-2xl bg-white p-5 shadow-2xl transition-all duration-200">
-        <!-- Ikon Peringatan -->
-        <div class="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-red-100 text-red-600">
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-            </svg>
+<div
+    id="deleteModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 transition-opacity"
+>
+    <div
+        id="deleteModalBox"
+        class="w-full max-w-sm scale-95 border border-ink bg-white p-6 opacity-0 transition-all duration-200 dark:border-neutral-700 dark:bg-neutral-950"
+    >
+        <div class="flex items-center justify-between border-b border-ink pb-3 dark:border-neutral-700">
+            <span class="bg-red-600 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-white">
+                Peringatan
+            </span>
+            <button
+                type="button"
+                onclick="closeDeleteModal()"
+                aria-label="Tutup modal"
+                class="text-neutral-500 transition hover:text-ink dark:hover:text-white"
+            >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                    <path d="M18 6 6 18M6 6l12 12"/>
+                </svg>
+            </button>
         </div>
 
-        <!-- Teks Konfirmasi -->
-        <div class="mt-3 text-center">
-            <h3 class="text-base font-semibold text-slate-900">Hapus Barang?</h3>
-            <p class="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Yakin ingin menghapus <span id="deleteProductName" class="font-semibold text-slate-900">barang ini</span>? Tindakan ini tidak bisa dibatalkan.
+        <div class="mt-4">
+            <h3 class="text-2xl font-black uppercase leading-none tracking-tight [font-stretch:75%]">
+                Hapus Barang?
+            </h3>
+            <p class="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+                Yakin ingin menghapus <span id="deleteProductName" class="font-mono font-semibold text-ink dark:text-tag">barang ini</span>? Tindakan ini tidak bisa dibatalkan.
             </p>
         </div>
 
-        <!-- Tombol Aksi -->
-        <div class="mt-5 flex items-center justify-center gap-2.5">
-            <button type="button" onclick="closeDeleteModal()"
-                    class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">
+        <div class="mt-6 grid grid-cols-2 gap-3 border-t border-dashed border-neutral-300 pt-4 font-mono text-xs dark:border-neutral-800">
+            <button
+                type="button"
+                onclick="closeDeleteModal()"
+                class="inline-flex h-10 items-center justify-center border border-neutral-300 font-semibold uppercase tracking-wider text-neutral-700 transition hover:border-ink hover:text-ink dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white dark:hover:text-white"
+            >
                 Batal
             </button>
-            <form id="deleteModalForm" method="POST" class="flex-1">
+
+            <form id="deleteModalForm" method="POST">
                 @csrf
                 @method('DELETE')
-                <button type="submit"
-                        class="w-full rounded-lg bg-red-600 px-3 py-2 text-xs font-medium text-white hover:bg-red-700 shadow-sm transition">
+                <button
+                    type="submit"
+                    class="inline-flex h-10 w-full items-center justify-center bg-red-600 font-semibold uppercase tracking-wider text-white transition hover:bg-red-700"
+                >
                     Ya, Hapus
                 </button>
             </form>
