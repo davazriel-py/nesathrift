@@ -62,7 +62,7 @@
             @if ($errors->any())
                 <div class="mt-5 border border-red-600 bg-red-600/10 px-4 py-3 font-mono text-xs text-red-600 dark:text-red-400">
                     <ul class="list-disc list-inside space-y-1">
-                        @foreach ($errors->all() as$error)
+                        @foreach ($errors->all() as $error)
                             <li>{{ $error }}</li>
                         @endforeach
                     </ul>
