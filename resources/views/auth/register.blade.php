@@ -70,7 +70,29 @@
                 </div>
             @endif
 
-            <form method="POST" action="{{ route('register') }}" class="mt-6 space-y-4">
+            {{-- Daftar / Masuk Cepat via Google --}}
+            <div class="mt-6">
+                <a
+                    href="{{ route('auth.google') }}"
+                    class="inline-flex h-11 w-full items-center justify-center gap-2.5 border border-ink bg-bone font-mono text-xs font-semibold uppercase tracking-wider text-ink transition hover:-translate-y-0.5 hover:bg-tag hover:text-black active:translate-y-0 dark:border-neutral-700 dark:bg-black dark:text-neutral-100 dark:hover:border-tag dark:hover:bg-tag dark:hover:text-black"
+                >
+                    <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true">
+                        <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+                    </svg>
+                    Lanjutkan dengan Google
+                </a>
+                <p class="mt-2 text-center font-mono text-[10px] text-neutral-500">
+                    Pakai akun <span class="text-ink dark:text-neutral-300">@mhs.unesa.ac.id</span> untuk langsung mendapat status mahasiswa UNESA.
+                </p>
+            </div>
+
+            <div class="my-5 flex items-center gap-3">
+                <span class="h-px flex-1 border-t border-dashed border-neutral-300 dark:border-neutral-800"></span>
+                <span class="font-mono text-[10px] uppercase tracking-[.2em] text-neutral-400">Atau isi form</span>
+                <span class="h-px flex-1 border-t border-dashed border-neutral-300 dark:border-neutral-800"></span>
+            </div>
+
+            <form method="POST" action="{{ route('register') }}" class="space-y-4">
                 @csrf
 
                 {{-- Nama Lengkap & Username --}}
@@ -138,7 +160,7 @@
                     @enderror
 
                     {{-- Indikator live badge UNESA --}}
-                    <div x-show="isUnesa" x-cloak class="mt-2 flex items-center gap-2 border border-cobalt/40 bg-cobalt/10 px-3 py-2 font-mono text-[11px] text-cobalt dark:border-tag/40 dark:bg-tag/10 dark:text-tag">
+                    <div x-show="isUnesa" x-cloak class="mt-2 flex items-center gap-2 border border-ink bg-tag/25 px-3 py-2 font-mono text-[11px] text-ink dark:border-tag/50 dark:bg-tag/10 dark:text-tag">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5 shrink-0">
                             <path d="M20 6 9 17l-5-5"/>
                         </svg>
@@ -285,7 +307,7 @@
                 Sudah punya akun?
                 <a
                     href="{{ route('login') }}"
-                    class="ml-1 font-semibold uppercase text-ink underline underline-offset-4 hover:text-cobalt dark:text-tag"
+                    class="ml-1 font-semibold uppercase text-ink underline underline-offset-4 dark:text-tag"
                 >
                     Masuk
                 </a>

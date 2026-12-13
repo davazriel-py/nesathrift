@@ -15,7 +15,7 @@ class EnsureOtpVerified
         if (! $user || ! $user->hasVerifiedOtp()) {
             return redirect()
                 ->route('otp.notice')
-                ->with('warning', 'Verifikasi email UNESA kamu dulu untuk mengakses fitur ini.');
+                ->with('warning', 'Verifikasi kode OTP email kamu terlebih dahulu untuk melanjutkan.');
         }
 
         return $next($request);

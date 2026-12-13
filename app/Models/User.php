@@ -16,8 +16,8 @@ class User extends Authenticatable
     public const EMAIL_DOMAIN = '@mhs.unesa.ac.id';
 
     protected $fillable = [
-        'name', 'username', 'email', 'nim', 'faculty', 'study_program',
-        'whatsapp', 'avatar', 'password',
+        'name', 'username', 'email', 'google_id', 'nim', 'faculty', 'study_program',
+        'whatsapp', 'avatar', 'password', 'email_verified_at',
     ];
 
     protected $hidden = [
@@ -76,6 +76,15 @@ class User extends Authenticatable
     public function isUnesaVerified(): bool
     {
         return $this->isUnesaStudent() && $this->hasVerifiedOtp();
+    }
+
+    public function markOtpVerified(): void
+    {
+        $this->forceFill([
+            'email_verified_at' => $this->email_verified_at ?? now(),
+            'otp_code'          => null,
+            'otp_expires_at'    => null,
+        ])->save();
     }
 
     public function canResendOtp(int $cooldownSeconds = 60): bool

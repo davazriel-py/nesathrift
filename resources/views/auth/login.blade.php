@@ -39,7 +39,7 @@
                 </div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-neutral-500">02 / TRANSAKSI</span>
-                    <span class="font-semibold uppercase text-cobalt dark:text-tag">Wajib Login</span>
+                    <span class="font-semibold uppercase text-ink dark:text-tag">Wajib Login</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-neutral-500">03 / BADGE UNESA</span>
@@ -95,7 +95,7 @@
                         </label>
                         <a
                             href="{{ route('password.request') }}"
-                            class="font-mono text-[11px] uppercase tracking-wider text-cobalt underline-offset-2 hover:underline dark:text-sky-300"
+                            class="font-mono text-[11px] uppercase tracking-wider text-ink underline-offset-2 hover:underline dark:text-tag"
                         >
                             Lupa password?
                         </a>
@@ -155,11 +155,31 @@
                 </button>
             </form>
 
+            {{-- Pemisah & Login Google --}}
+            <div class="my-5 flex items-center gap-3">
+                <span class="h-px flex-1 border-t border-dashed border-neutral-300 dark:border-neutral-800"></span>
+                <span class="font-mono text-[10px] uppercase tracking-[.2em] text-neutral-400">Atau</span>
+                <span class="h-px flex-1 border-t border-dashed border-neutral-300 dark:border-neutral-800"></span>
+            </div>
+
+            <a
+                href="{{ route('auth.google') }}"
+                class="inline-flex h-11 w-full items-center justify-center gap-2.5 border border-ink bg-bone font-mono text-xs font-semibold uppercase tracking-wider text-ink transition hover:-translate-y-0.5 hover:bg-tag hover:text-black active:translate-y-0 dark:border-neutral-700 dark:bg-black dark:text-neutral-100 dark:hover:border-tag dark:hover:bg-tag dark:hover:text-black"
+            >
+                <svg viewBox="0 0 24 24" class="h-4 w-4" aria-hidden="true">
+                    <path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/>
+                </svg>
+                Lanjutkan dengan Google
+            </a>
+            <p class="mt-2 text-center font-mono text-[10px] text-neutral-500">
+                Email <span class="text-ink dark:text-neutral-300">@mhs.unesa.ac.id</span> otomatis terverifikasi mahasiswa UNESA.
+            </p>
+
             <div class="mt-6 border-t border-dashed border-neutral-300 pt-5 text-center font-mono text-xs text-neutral-500 dark:border-neutral-800">
                 Belum punya akun?
                 <a
                     href="{{ route('register') }}"
-                    class="ml-1 font-semibold uppercase text-ink underline underline-offset-4 hover:text-cobalt dark:text-tag"
+                    class="ml-1 font-semibold uppercase text-ink underline underline-offset-4 dark:text-tag"
                 >
                     Daftar
                 </a>
