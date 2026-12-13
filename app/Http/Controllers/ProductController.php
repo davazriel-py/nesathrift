@@ -43,6 +43,15 @@ class ProductController extends Controller
         if ($request->filled('max_price') && is_numeric($request->max_price)) {
             $query->where('price', '<=', (int) $request->max_price);
         }
+        
+        // Produk yang sedang di-boost selalu tampil di urutan teratas
+        $query->boostedFirst();
+
+        match ($request->get('sort', 'newest')) {
+            'cheap'     => $query->orderBy('price', 'asc'),
+            'expensive' => $query->orderBy('price', 'desc'),
+            default     => $query->latest(),
+        };
 
         match ($request->get('sort', 'newest')) {
             'cheap'     => $query->orderBy('price', 'asc'),

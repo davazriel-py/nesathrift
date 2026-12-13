@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\BoostController;
 
 Route::get('/storage/{path}', function ($path) {
     if (!Storage::disk('public')->exists($path)) {
@@ -66,5 +67,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/barang/{product}/edit', [ProductController::class, 'edit'])->whereNumber('product')->name('products.edit');
         Route::put('/barang/{product}', [ProductController::class, 'update'])->whereNumber('product')->name('products.update');
         Route::delete('/barang/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
+        Route::post('/barang/{product}/boost', [BoostController::class, 'checkout'])->whereNumber('product')->middleware('throttle:10,1')->name('products.boost');
+        Route::post('/boost/{orderId}/sync', [BoostController::class, 'sync'])->name('boost.sync');
     });
 });
+
+// Webhook resmi dari Midtrans (tanpa auth)
+Route::post('/midtrans/callback', [BoostController::class, 'callback'])->name('midtrans.callback');

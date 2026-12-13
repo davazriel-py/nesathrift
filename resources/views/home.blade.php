@@ -272,7 +272,7 @@
                             $sellerHandle = $product->seller?->username ?? $product->seller?->name ?? 'penjual';
                         @endphp
 
-                        <article class="group border border-neutral-300 bg-white transition-colors duration-200 hover:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-tag">
+                        <article class="group border bg-white transition-colors duration-200 dark:bg-neutral-950 {{ $product->isBoosted() ? 'border-ink ring-1 ring-ink dark:border-tag dark:ring-tag' : 'border-neutral-300 hover:border-ink dark:border-neutral-800 dark:hover:border-tag' }}">
                             <a href="{{ route('products.show', $product) }}" class="block">
                                 <div class="relative aspect-square overflow-hidden bg-stone-200 dark:bg-neutral-900">
                                     @if($imageUrl)
@@ -294,6 +294,12 @@
                                     @if(!empty($usageLabel))
                                         <span class="absolute left-0 top-0 max-w-[85%] truncate bg-ink px-2 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-white dark:bg-white dark:text-black">
                                             {{ $usageLabel }}
+                                        </span>
+                                    @endif
+
+                                    @if($product->isBoosted())
+                                        <span class="absolute right-0 top-0 bg-cobalt px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-white dark:bg-tag dark:text-black">
+                                            ★ Boost
                                         </span>
                                     @endif
 

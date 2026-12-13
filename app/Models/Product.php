@@ -42,7 +42,7 @@ class Product extends Model
     protected $fillable = [
         'user_id', 'category_id', 'title', 'description', 'price',
         'condition', 'usage_duration', 'campus_location', 'image_path',
-        'status', 'buyer_id', 'sold_price', 'sold_at',
+        'status', 'buyer_id', 'sold_price', 'sold_at', 'boosted_until',
     ];
 
     protected function casts(): array
@@ -51,6 +51,7 @@ class Product extends Model
             'price'      => 'integer',
             'sold_price' => 'integer',
             'sold_at'    => 'datetime',
+            'boosted_until' => 'datetime',
         ];
     }
 
@@ -134,6 +135,24 @@ class Product extends Model
     public function isOwnedBy(User $user): bool
     {
         return $this->user_id === $user->id;
+    }
+
+    public function boostTransactions(): HasMany
+    {
+        return $this->hasMany(BoostTransaction::class);
+    }
+
+    public function scopeBoostedFirst(Builder $query): Builder
+    {
+        return $query->orderByRaw(
+            'CASE WHEN boosted_until IS NOT NULL AND boosted_until > ? THEN 0 ELSE 1 END',
+            [now()]
+        );
+    }
+
+    public function isBoosted(): bool
+    {
+        return $this->boosted_until !== null && $this->boosted_until->isFuture();
     }
 
     protected function formattedPrice(): Attribute

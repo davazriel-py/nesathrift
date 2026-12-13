@@ -19,6 +19,12 @@ return [
     'api_secret' => env('CLOUDINARY_API_SECRET'),
     ],
 
+    'midtrans' => [
+        'client_key'    => env('MIDTRANS_CLIENT_KEY', 'ISI_CLIENT_KEY_SANDBOX_KAMU'),
+        'server_key'    => env('MIDTRANS_SERVER_KEY', 'ISI_SERVER_KEY_SANDBOX_KAMU'),
+        'is_production' => env('MIDTRANS_IS_PRODUCTION', false),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

@@ -113,6 +113,12 @@
                                             Tersedia
                                         </span>
                                     @endif
+
+                                    @if ($product->isBoosted())
+                                        <span class="bg-cobalt px-1.5 py-0.5 font-semibold text-white dark:bg-white dark:text-black">
+                                            Boost s/d {{ $product->boosted_until->translatedFormat('d M H:i') }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 <h3 class="mt-1 truncate text-base font-bold">
@@ -139,6 +145,18 @@
                             >
                                 Lihat
                             </a>
+
+                            @can('update', $product)
+                                @if (! $product->isSold())
+                                    <button
+                                        type="button"
+                                        onclick="openBoostModal('{{ route('products.boost', $product) }}', '{{ addslashes($product->title) }}')"
+                                        class="inline-flex h-9 flex-1 items-center justify-center border border-cobalt bg-cobalt px-3 font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:border-white dark:bg-white dark:text-black sm:flex-initial"
+                                    >
+                                        {{ $product->isBoosted() ? 'Perpanjang Boost' : 'Boost' }}
+                                    </button>
+                                @endif
+                            @endcan
 
                             @can('update', $product)
                                 <a
@@ -188,4 +206,150 @@
 </section>
 
 @include('components.delete-modal')
+{{-- Modal Pilih Paket Boost --}}
+<div id="boost-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="w-full max-w-md border border-ink bg-white p-6 dark:border-neutral-700 dark:bg-neutral-950">
+        <div class="flex items-start justify-between border-b border-ink pb-3 dark:border-neutral-700">
+            <div>
+                <p class="font-mono text-[10px] uppercase tracking-[.2em] text-neutral-500">Promosi Lapak</p>
+                <h3 class="mt-1 text-xl font-black uppercase tracking-tight [font-stretch:75%]">Boost Barang</h3>
+            </div>
+            <button type="button" onclick="closeBoostModal()" class="font-mono text-sm text-neutral-500 hover:text-ink dark:hover:text-white">✕</button>
+        </div>
+
+        <p class="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+            Tampilkan <strong id="boost-product-title" class="text-ink dark:text-white"></strong> di urutan teratas katalog beranda.
+        </p>
+
+        <div class="mt-4 space-y-2 font-mono text-xs">
+            <label class="flex cursor-pointer items-center justify-between border border-neutral-300 p-3 has-[:checked]:border-ink has-[:checked]:bg-stone-100 dark:border-neutral-700 dark:has-[:checked]:border-tag dark:has-[:checked]:bg-neutral-900">
+                <span class="flex items-center gap-2">
+                    <input type="radio" name="boost_package" value="3" checked class="accent-black dark:accent-tag">
+                    <span class="font-semibold uppercase">3 Hari</span>
+                </span>
+                <span class="font-bold">Rp 5.000</span>
+            </label>
+
+            <label class="flex cursor-pointer items-center justify-between border border-neutral-300 p-3 has-[:checked]:border-ink has-[:checked]:bg-stone-100 dark:border-neutral-700 dark:has-[:checked]:border-tag dark:has-[:checked]:bg-neutral-900">
+                <span class="flex items-center gap-2">
+                    <input type="radio" name="boost_package" value="7" class="accent-black dark:accent-tag">
+                    <span class="font-semibold uppercase">7 Hari</span>
+                </span>
+                <span class="font-bold">Rp 10.000</span>
+            </label>
+
+            <label class="flex cursor-pointer items-center justify-between border border-neutral-300 p-3 has-[:checked]:border-ink has-[:checked]:bg-stone-100 dark:border-neutral-700 dark:has-[:checked]:border-tag dark:has-[:checked]:bg-neutral-900">
+                <span class="flex items-center gap-2">
+                    <input type="radio" name="boost_package" value="14" class="accent-black dark:accent-tag">
+                    <span class="font-semibold uppercase">14 Hari</span>
+                </span>
+                <span class="font-bold">Rp 18.000</span>
+            </label>
+        </div>
+
+        <p id="boost-error" class="mt-3 hidden font-mono text-xs text-red-600 dark:text-red-400"></p>
+
+        <div class="mt-5 flex justify-end gap-2 font-mono text-xs">
+            <button
+                type="button"
+                onclick="closeBoostModal()"
+                class="h-10 border border-neutral-300 px-4 font-semibold uppercase tracking-wider hover:border-ink dark:border-neutral-700 dark:hover:border-white"
+            >
+                Batal
+            </button>
+            <button
+                type="button"
+                id="boost-pay-btn"
+                onclick="submitBoostPayment()"
+                class="h-10 bg-ink px-4 font-semibold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50 dark:bg-tag dark:text-black"
+            >
+                Bayar Sekarang
+            </button>
+        </div>
+    </div>
+</div>
+
+{{-- Midtrans Snap JS --}}
+<script
+    src="{{ config('midtrans.is_production') ? 'https://app.midtrans.com/snap/snap.js' : 'https://app.sandbox.midtrans.com/snap/snap.js' }}"
+    data-client-key="{{ config('midtrans.client_key') }}"
+></script>
+
+<script>
+    let currentBoostUrl = '';
+
+    function openBoostModal(url, title) {
+        currentBoostUrl = url;
+        document.getElementById('boost-product-title').textContent = title;
+        document.getElementById('boost-error').classList.add('hidden');
+        const modal = document.getElementById('boost-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeBoostModal() {
+        const modal = document.getElementById('boost-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    async function submitBoostPayment() {
+        const payBtn = document.getElementById('boost-pay-btn');
+        const errorEl = document.getElementById('boost-error');
+        const selected = document.querySelector('input[name="boost_package"]:checked')?.value || '3';
+
+        errorEl.classList.add('hidden');
+        payBtn.disabled = true;
+        payBtn.textContent = 'Memproses...';
+
+        try {
+            const response = await fetch(currentBoostUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                },
+                body: JSON.stringify({ package: Number(selected) }),
+            });
+
+            const data = await response.json();
+
+            if (!response.ok || !data.snap_token) {
+                throw new Error(data.message || 'Gagal memulai pembayaran.');
+            }
+
+            closeBoostModal();
+
+            window.snap.pay(data.snap_token, {
+                onSuccess: async function () {
+                    await fetch(`/boost/${data.order_id}/sync`, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        },
+                    });
+                    window.location.reload();
+                },
+                onPending: function () {
+                    alert('Pembayaran masih menunggu diselesaikan. Silakan selesaikan pembayaranmu.');
+                    window.location.reload();
+                },
+                onError: function () {
+                    alert('Pembayaran gagal. Silakan coba lagi.');
+                },
+                onClose: function () {
+                    // Pop-up ditutup sebelum pembayaran selesai
+                }
+            });
+        } catch (err) {
+            errorEl.textContent = err.message;
+            errorEl.classList.remove('hidden');
+        } finally {
+            payBtn.disabled = false;
+            payBtn.textContent = 'Bayar Sekarang';
+        }
+    }
+</script>
 @endsection
