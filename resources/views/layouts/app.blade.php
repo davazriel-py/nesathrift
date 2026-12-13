@@ -276,5 +276,7 @@
             <p>Marketplace barang bekas sesama mahasiswa.</p>
         </div>
     </footer>
+    
+    @stack('scripts')
 </body>
 </html>

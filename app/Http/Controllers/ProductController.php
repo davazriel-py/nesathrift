@@ -51,6 +51,15 @@ class ProductController extends Controller
         };
 
         $products = $query->paginate(12)->withQueryString();
+
+        if ($request->ajax() || $request->boolean('ajax')) {
+            return response()->json([
+                'html'     => view('products._product_cards', ['products' => $products])->render(),
+                'next_url' => $products->nextPageUrl(),
+                'total'    => $products->total(),
+            ]);
+        }
+
         $latestProducts = Product::latest()->take(5)->get();
         $totalProducts = Product::count();
 
