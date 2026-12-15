@@ -11,7 +11,11 @@
         ->implode('');
 @endphp
 
-<section class="mx-auto max-w-4xl space-y-8">
+<section
+    x-data="{ confirmDeleteAvatar: false }"
+    @keydown.escape.window="confirmDeleteAvatar = false"
+    class="mx-auto max-w-4xl space-y-8"
+>
     {{-- Header --}}
     <div class="flex flex-col justify-between gap-4 border-b border-ink pb-6 dark:border-neutral-700 sm:flex-row sm:items-end">
         <div>
@@ -31,16 +35,27 @@
                 @endif
             </div>
             <p class="mt-2 font-mono text-xs text-neutral-500">
-                Kelola informasi kontak WhatsApp, data kampus, dan keamanan akunmu.
+                Kelola informasi kontak WhatsApp, bio lapak, data kampus, dan keamanan akunmu.
             </p>
         </div>
 
-        <a
-            href="{{ route('dashboard') }}"
-            class="inline-flex h-10 shrink-0 items-center justify-center border border-ink px-4 font-mono text-xs font-semibold uppercase tracking-wider transition hover:bg-ink hover:text-white dark:border-neutral-600 dark:hover:bg-white dark:hover:text-black"
-        >
-            ← Kembali ke Dashboard
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if ($user->username)
+                <a
+                    href="{{ route('sellers.show', $user->username) }}"
+                    class="inline-flex h-10 shrink-0 items-center justify-center border border-neutral-300 px-4 font-mono text-xs font-semibold uppercase tracking-wider transition hover:border-ink dark:border-neutral-700 dark:hover:border-tag"
+                >
+                    Lihat Profil Publik
+                </a>
+            @endif
+
+            <a
+                href="{{ route('dashboard') }}"
+                class="inline-flex h-10 shrink-0 items-center justify-center border border-ink px-4 font-mono text-xs font-semibold uppercase tracking-wider transition hover:bg-ink hover:text-white dark:border-neutral-600 dark:hover:bg-white dark:hover:text-black"
+            >
+                &larr; Kembali ke Lapak
+            </a>
+        </div>
     </div>
 
     {{-- KARTU 1: INFORMASI PROFIL --}}
@@ -50,7 +65,7 @@
                 Informasi Profil
             </h2>
             <p class="mt-1 font-mono text-xs text-neutral-500">
-                Data ini ditampilkan kepada calon pembeli di halaman produkmu.
+                Data ini ditampilkan kepada calon pembeli di halaman produk dan profil publikmu.
             </p>
         </div>
 
@@ -59,7 +74,10 @@
             action="{{ route('profile.update') }}"
             enctype="multipart/form-data"
             class="space-y-6"
-            x-data="{ preview: @js($user->avatar_url) }"
+            x-data="{
+                preview: @js($user->avatar_url),
+                bioText: @js(old('bio', $user->bio ?? ''))
+            }"
         >
             @csrf
             @method('PATCH')
@@ -100,9 +118,8 @@
 
                         @if ($user->avatar)
                             <button
-                                type="submit"
-                                form="delete-avatar-form"
-                                onclick="return confirm('Hapus foto profil saat ini?')"
+                                type="button"
+                                @click="confirmDeleteAvatar = true"
                                 class="inline-flex h-9 items-center border border-red-600 px-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400"
                             >
                                 Hapus Foto
@@ -247,6 +264,31 @@
                         <p class="mt-1 font-mono text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
                     @enderror
                 </div>
+
+                {{-- Bio Singkat --}}
+                <div class="sm:col-span-2">
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label for="bio" class="block font-mono text-[11px] uppercase tracking-[.16em] text-neutral-500">
+                            Bio Singkat (Opsional)
+                        </label>
+                        <span class="font-mono text-[11px] text-neutral-400" x-text="bioText.length + ' / 300'"></span>
+                    </div>
+                    <textarea
+                        id="bio"
+                        name="bio"
+                        rows="3"
+                        maxlength="300"
+                        x-model="bioText"
+                        placeholder="Tulis info singkat lapakmu, area COD favorit (misal: Ketintang / Lidah Wetan), atau jam aktif..."
+                        class="w-full border border-neutral-300 bg-white p-3 text-sm outline-none placeholder:text-neutral-400 focus:border-ink dark:border-neutral-800 dark:bg-black dark:focus:border-tag"
+                    ></textarea>
+                    <p class="mt-1 font-mono text-[11px] text-neutral-500">
+                        Ditampilkan di halaman profil publik dan cuplikan info penjual pada setiap barangmu.
+                    </p>
+                    @error('bio')
+                        <p class="mt-1 font-mono text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
 
             <div class="flex justify-end border-t border-neutral-200 pt-5 dark:border-neutral-800">
@@ -258,14 +300,6 @@
                 </button>
             </div>
         </form>
-
-        {{-- Form terpisah untuk hapus foto profil --}}
-        @if ($user->avatar)
-            <form id="delete-avatar-form" method="POST" action="{{ route('profile.avatar.destroy') }}" class="hidden">
-                @csrf
-                @method('DELETE')
-            </form>
-        @endif
     </div>
 
     {{-- KARTU 2: UBAH PASSWORD --}}
@@ -351,5 +385,67 @@
             </div>
         </form>
     </div>
+
+    {{-- Modal Konfirmasi Hapus Foto Profil --}}
+    @if ($user->avatar)
+        <div
+            x-show="confirmDeleteAvatar"
+            x-cloak
+            @click.self="confirmDeleteAvatar = false"
+            class="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+        >
+            <form
+                method="POST"
+                action="{{ route('profile.avatar.destroy') }}"
+                class="w-full max-w-md border border-ink bg-white p-6 shadow-2xl dark:border-neutral-700 dark:bg-neutral-950"
+            >
+                @csrf
+                @method('DELETE')
+
+                <div class="flex items-center justify-between border-b border-neutral-200 pb-3.5 dark:border-neutral-800">
+                    <span class="bg-red-600 px-2.5 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-white">
+                        PERINGATAN
+                    </span>
+
+                    <button
+                        type="button"
+                        @click="confirmDeleteAvatar = false"
+                        aria-label="Tutup modal"
+                        class="text-neutral-400 transition hover:text-ink dark:hover:text-white"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                            <path d="M18 6 6 18M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <h3 class="mt-4 text-2xl font-black uppercase tracking-tight [font-stretch:75%]">
+                    HAPUS FOTO PROFIL?
+                </h3>
+
+                <p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+                    Yakin ingin menghapus foto profil saat ini? Foto akan diganti dengan inisial namamu.
+                </p>
+
+                <div class="my-5 border-t border-dashed border-neutral-300 dark:border-neutral-800"></div>
+
+                <div class="grid grid-cols-2 gap-3 font-mono text-xs font-semibold uppercase tracking-wider">
+                    <button
+                        type="button"
+                        @click="confirmDeleteAvatar = false"
+                        class="h-11 border border-neutral-300 transition hover:border-ink dark:border-neutral-700 dark:hover:border-white"
+                    >
+                        BATAL
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-11 bg-red-600 text-white transition hover:bg-red-700"
+                    >
+                        YA, HAPUS
+                    </button>
+                </div>
+            </form>
+        </div>
+    @endif
 </section>
 @endsection

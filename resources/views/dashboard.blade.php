@@ -89,8 +89,18 @@
 
         @if ($products->isNotEmpty())
             <div class="space-y-3">
-                @foreach ($products as $product)
-                    <article class="flex flex-col justify-between gap-4 border border-neutral-300 bg-white p-3.5 transition-colors hover:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-tag sm:flex-row sm:items-center">
+                @foreach ($products as$product)
+                    @php
+                        $buyersPayload = $product->potentialBuyers()->map(fn ($item) => [
+                            'id'           => $item['user']->id,
+                            'name'         => $item['user']->name,
+                            'username'     => $item['user']->username,
+                            'avatar_url'   => $item['user']->avatar_url,
+                            'source_label' => $item['source_label'],
+                        ])->values();
+                    @endphp
+
+                    <article class="flex flex-col justify-between gap-4 border border-neutral-300 bg-white p-3.5 transition-colors hover:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:hover:border-tag lg:flex-row lg:items-center">
                         <div class="flex min-w-0 items-start gap-3.5 sm:items-center">
                             <a href="{{ route('products.show', $product) }}" class="relative h-20 w-20 shrink-0 overflow-hidden border border-neutral-300 bg-stone-200 dark:border-neutral-800 dark:bg-neutral-900 sm:h-24 sm:w-24">
                                 <img
@@ -114,7 +124,7 @@
                                         </span>
                                     @endif
 
-                                    @if ($product->isBoosted())
+                                    @if ($product->isBoosted() && !$product->isSold())
                                         <span class="bg-cobalt px-1.5 py-0.5 font-semibold text-white dark:bg-white dark:text-black">
                                             Boost s/d {{ $product->boosted_until->translatedFormat('d M H:i') }}
                                         </span>
@@ -129,19 +139,31 @@
 
                                 <p class="mt-0.5 font-mono text-sm font-semibold">
                                     {{ $product->formatted_price }}
+                                    @if ($product->isSold() &&$product->formatted_sold_price && $product->sold_price !==$product->price)
+                                        <span class="text-xs font-normal text-neutral-500">(Deal: {{ $product->formatted_sold_price }})</span>
+                                    @endif
                                 </p>
 
-                                <p class="mt-1 truncate font-mono text-[11px] text-neutral-500">
-                                    {{ $product->condition_label }} · {{ $product->usage_duration_label ?? 'Durasi tidak dicantumkan' }}
-                                </p>
+                                @if ($product->isSold())
+                                    <p class="mt-1 truncate font-mono text-[11px] font-medium text-red-600 dark:text-red-400">
+                                        {{ $product->sold_info }}
+                                    </p>
+                                @else
+                                    <p class="mt-1 truncate font-mono text-[11px] text-neutral-500">
+                                        {{ $product->condition_label }} · {{$product->usage_duration_label ?? 'Durasi tidak dicantumkan' }}
+                                        @if ($buyersPayload->isNotEmpty())
+                                            · <span class="text-ink dark:text-tag">{{ $buyersPayload->count() }} peminat</span>
+                                        @endif
+                                    </p>
+                                @endif
                             </div>
                         </div>
 
                         {{-- Tombol Aksi --}}
-                        <div class="flex shrink-0 items-center gap-2 border-t border-dashed border-neutral-300 pt-3 font-mono text-xs dark:border-neutral-800 sm:border-t-0 sm:pt-0">
+                        <div class="flex flex-wrap shrink-0 items-center gap-2 border-t border-dashed border-neutral-300 pt-3 font-mono text-xs dark:border-neutral-800 lg:border-t-0 lg:pt-0">
                             <a
                                 href="{{ route('products.show', $product) }}"
-                                class="inline-flex h-9 flex-1 items-center justify-center border border-neutral-300 px-3 font-semibold uppercase tracking-wider transition hover:border-ink dark:border-neutral-700 dark:hover:border-white sm:flex-initial"
+                                class="inline-flex h-9 items-center justify-center border border-neutral-300 px-3 font-semibold uppercase tracking-wider transition hover:border-ink dark:border-neutral-700 dark:hover:border-white"
                             >
                                 Lihat
                             </a>
@@ -150,18 +172,38 @@
                                 @if (! $product->isSold())
                                     <button
                                         type="button"
+                                        data-url="{{ route('products.mark-sold', $product) }}"
+                                        data-title="{{ $product->title }}"
+                                        data-price="{{ $product->price }}"
+                                        data-buyers='@json($buyersPayload)'
+                                        onclick="openSoldModal(this)"
+                                        class="inline-flex h-9 items-center justify-center border border-emerald-600 bg-emerald-600 px-3 font-semibold uppercase tracking-wider text-white transition hover:bg-emerald-700"
+                                    >
+                                        Tandai Terjual
+                                    </button>
+
+                                    <button
+                                        type="button"
                                         onclick="openBoostModal('{{ route('products.boost', $product) }}', '{{ addslashes($product->title) }}')"
-                                        class="inline-flex h-9 flex-1 items-center justify-center border border-cobalt bg-cobalt px-3 font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:border-white dark:bg-white dark:text-black sm:flex-initial"
+                                        class="inline-flex h-9 items-center justify-center border border-cobalt bg-cobalt px-3 font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:border-white dark:bg-white dark:text-black"
                                     >
                                         {{ $product->isBoosted() ? 'Perpanjang Boost' : 'Boost' }}
                                     </button>
+                                @else
+                                    <button
+                                        type="button"
+                                        data-url="{{ route('products.mark-available', $product) }}"
+                                        data-title="{{ $product->title }}"
+                                        onclick="openUnsoldModal(this)"
+                                        class="inline-flex h-9 items-center justify-center border border-amber-600 px-3 font-semibold uppercase tracking-wider text-amber-700 transition hover:bg-amber-600 hover:text-white dark:border-amber-400 dark:text-amber-300 dark:hover:bg-amber-500 dark:hover:text-black"
+                                    >
+                                        Batal Terjual
+                                    </button>
                                 @endif
-                            @endcan
 
-                            @can('update', $product)
                                 <a
                                     href="{{ route('products.edit', $product) }}"
-                                    class="inline-flex h-9 flex-1 items-center justify-center border border-ink bg-ink px-3 font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:border-tag dark:bg-tag dark:text-black sm:flex-initial"
+                                    class="inline-flex h-9 items-center justify-center border border-ink bg-ink px-3 font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:border-tag dark:bg-tag dark:text-black"
                                 >
                                     Edit
                                 </a>
@@ -171,7 +213,7 @@
                                 <button
                                     type="button"
                                     onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
-                                    class="inline-flex h-9 flex-1 items-center justify-center border border-red-600 px-3 font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white sm:flex-initial"
+                                    class="inline-flex h-9 items-center justify-center border border-red-600 px-3 font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
                                 >
                                     Hapus
                                 </button>
@@ -206,6 +248,132 @@
 </section>
 
 @include('components.delete-modal')
+
+{{-- Modal Tandai Barang Terjual (Ala FB Marketplace) --}}
+<div id="sold-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <form
+        id="sold-modal-form"
+        method="POST"
+        class="w-full max-w-md border border-ink bg-white p-6 shadow-2xl dark:border-neutral-700 dark:bg-neutral-950"
+    >
+        @csrf
+
+        <div class="flex items-start justify-between border-b border-ink pb-3 dark:border-neutral-700">
+            <div>
+                <p class="font-mono text-[10px] uppercase tracking-[.2em] text-emerald-600 dark:text-emerald-400">
+                    Konfirmasi Transaksi
+                </p>
+                <h3 class="mt-1 text-xl font-black uppercase tracking-tight [font-stretch:75%]">
+                    Tandai Barang Terjual
+                </h3>
+            </div>
+            <button
+                type="button"
+                onclick="closeSoldModal()"
+                aria-label="Tutup modal"
+                class="font-mono text-sm text-neutral-500 hover:text-ink dark:hover:text-white"
+            >
+                ✕
+            </button>
+        </div>
+
+        <p class="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+            Siapa yang membeli <strong id="sold-product-title" class="text-ink dark:text-white"></strong>?
+        </p>
+
+        {{-- Daftar Calon Pembeli (Gabungan Chat Web & Klik WA tanpa duplikat) --}}
+        <div class="mt-4">
+            <label class="mb-2 block font-mono text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Pilih Pembeli
+            </label>
+
+            <div id="sold-buyers-list" class="max-h-56 space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+
+        {{-- HargaDeal Terjual --}}
+        <div class="mt-4">
+            <label for="sold-price-input" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Harga Terjual (Rp)
+            </label>
+            <input
+                id="sold-price-input"
+                type="text"
+                name="sold_price"
+                inputmode="numeric"
+                required
+                class="h-10 w-full border border-neutral-300 bg-white px-3 font-mono text-sm outline-none focus:border-ink dark:border-neutral-700 dark:bg-black dark:focus:border-tag"
+            >
+            <p class="mt-1 font-mono text-[10px] text-neutral-500">
+                Otomatis ditambahkan ke statistik total pendapatanmu.
+            </p>
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-3 border-t border-dashed border-neutral-300 pt-4 font-mono text-xs dark:border-neutral-800">
+            <button
+                type="button"
+                onclick="closeSoldModal()"
+                class="h-10 border border-neutral-300 font-semibold uppercase tracking-wider hover:border-ink dark:border-neutral-700 dark:hover:border-white"
+            >
+                Batal
+            </button>
+            <button
+                type="submit"
+                class="h-10 bg-emerald-600 font-semibold uppercase tracking-wider text-white transition hover:bg-emerald-700"
+            >
+                Konfirmasi Terjual
+            </button>
+        </div>
+    </form>
+</div>
+
+{{-- Modal Batalkan Status Terjual --}}
+<div id="unsold-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <form
+        id="unsold-modal-form"
+        method="POST"
+        class="w-full max-w-sm border border-ink bg-white p-6 shadow-2xl dark:border-neutral-700 dark:bg-neutral-950"
+    >
+        @csrf
+
+        <div class="flex items-center justify-between border-b border-ink pb-3 dark:border-neutral-700">
+            <span class="bg-tag px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-black">
+                Konfirmasi
+            </span>
+            <button
+                type="button"
+                onclick="closeUnsoldModal()"
+                aria-label="Tutup modal"
+                class="font-mono text-sm text-neutral-500 hover:text-ink dark:hover:text-white"
+            >
+                ✕
+            </button>
+        </div>
+
+        <h3 class="mt-4 text-2xl font-black uppercase leading-none tracking-tight [font-stretch:75%]">
+            Jual Lagi Barang?
+        </h3>
+        <p class="mt-2.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
+            Kembalikan <strong id="unsold-product-title" class="font-mono text-ink dark:text-tag"></strong> menjadi tersedia di katalog publik?
+        </p>
+
+        <div class="mt-6 grid grid-cols-2 gap-3 border-t border-dashed border-neutral-300 pt-4 font-mono text-xs dark:border-neutral-800">
+            <button
+                type="button"
+                onclick="closeUnsoldModal()"
+                class="h-10 border border-neutral-300 font-semibold uppercase tracking-wider hover:border-ink dark:border-neutral-700 dark:hover:border-white"
+            >
+                Batal
+            </button>
+            <button
+                type="submit"
+                class="h-10 bg-ink font-semibold uppercase tracking-wider text-white dark:bg-tag dark:text-black"
+            >
+                Ya, Tersedia Lagi
+            </button>
+        </div>
+    </form>
+</div>
+
 {{-- Modal Pilih Paket Boost --}}
 <div id="boost-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
     <div class="w-full max-w-md border border-ink bg-white p-6 dark:border-neutral-700 dark:bg-neutral-950">
@@ -276,6 +444,107 @@
 ></script>
 
 <script>
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function openSoldModal(btn) {
+        const modal = document.getElementById('sold-modal');
+        const form = document.getElementById('sold-modal-form');
+        const titleEl = document.getElementById('sold-product-title');
+        const priceInput = document.getElementById('sold-price-input');
+        const listEl = document.getElementById('sold-buyers-list');
+
+        form.action = btn.dataset.url;
+        titleEl.textContent = `"${btn.dataset.title}"`;
+        priceInput.value = Number(btn.dataset.price || 0).toLocaleString('id-ID');
+
+        let buyers = [];
+        try {
+            buyers = JSON.parse(btn.dataset.buyers || '[]');
+        } catch (e) {
+            buyers = [];
+        }
+
+        let html = '';
+
+        buyers.forEach((buyer, idx) => {
+            const initials = (buyer.name || 'U')
+                .trim()
+                .split(/\s+/)
+                .map(w => w[0]?.toUpperCase() || '')
+                .slice(0, 2)
+                .join('') || 'U';
+
+            const avatarHtml = buyer.avatar_url
+                ? `<img src="${escapeHtml(buyer.avatar_url)}" alt="${escapeHtml(buyer.name)}" class="h-9 w-9 shrink-0 border border-ink object-cover dark:border-neutral-700">`
+                : `<span class="grid h-9 w-9 shrink-0 place-items-center bg-ink font-mono text-xs font-bold text-white dark:bg-tag dark:text-black">${escapeHtml(initials)}</span>`;
+
+            html += `
+                <label class="flex cursor-pointer items-center justify-between gap-3 border border-neutral-300 p-3 transition has-[:checked]:border-ink has-[:checked]:bg-stone-100 dark:border-neutral-700 dark:has-[:checked]:border-tag dark:has-[:checked]:bg-neutral-900">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <input type="radio" name="buyer_id" value="${buyer.id}" ${idx === 0 ? 'checked' : ''} class="accent-black dark:accent-tag">
+                        ${avatarHtml}
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-bold">${escapeHtml(buyer.name)}</p>
+                            <p class="truncate font-mono text-[11px] text-neutral-500">@${escapeHtml(buyer.username)}</p>
+                        </div>
+                    </div>
+                    <span class="shrink-0 border border-neutral-400 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-neutral-700 dark:border-neutral-600 dark:text-neutral-300">
+                        ${escapeHtml(buyer.source_label)}
+                    </span>
+                </label>
+            `;
+        });
+
+        html += `
+            <label class="flex cursor-pointer items-center gap-3 border border-neutral-300 p-3 transition has-[:checked]:border-ink has-[:checked]:bg-stone-100 dark:border-neutral-700 dark:has-[:checked]:border-tag dark:has-[:checked]:bg-neutral-900">
+                <input type="radio" name="buyer_id" value="" ${buyers.length === 0 ? 'checked' : ''} class="accent-black dark:accent-tag">
+                <div>
+                    <p class="text-sm font-bold">Terjual di luar chat / Pembeli lainnya</p>
+                    <p class="font-mono text-[11px] text-neutral-500">
+                        ${buyers.length === 0 ? 'Belum ada riwayat chat atau klik WA pada barang ini.' : 'Pilih jika pembeli tidak ada di daftar atas.'}
+                    </p>
+                </div>
+            </label>
+        `;
+
+        listEl.innerHTML = html;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeSoldModal() {
+        const modal = document.getElementById('sold-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
+    document.getElementById('sold-price-input')?.addEventListener('input', function () {
+        const digits = this.value.replace(/\D+/g, '');
+        this.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+    });
+
+    function openUnsoldModal(btn) {
+        const modal = document.getElementById('unsold-modal');
+        document.getElementById('unsold-modal-form').action = btn.dataset.url;
+        document.getElementById('unsold-product-title').textContent = `"${btn.dataset.title}"`;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+
+    function closeUnsoldModal() {
+        const modal = document.getElementById('unsold-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+
     let currentBoostUrl = '';
 
     function openBoostModal(url, title) {

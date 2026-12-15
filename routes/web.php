@@ -7,9 +7,11 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BoostController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SellerController;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -27,6 +29,10 @@ Route::get('/', [ProductController::class, 'index'])->name('home');
 // Detail barang (publik)
 Route::get('/barang/{product}', [ProductController::class, 'show'])
     ->whereNumber('product')->name('products.show');
+
+// Profil publik penjual & semua produknya
+Route::get('/penjual/{user:username}', [SellerController::class, 'show'])
+    ->name('sellers.show');
 
 // Hanya untuk tamu
 Route::middleware('guest')->group(function () {
@@ -81,6 +87,17 @@ Route::middleware('auth')->group(function () {
         Route::delete('/barang/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
         Route::post('/barang/{product}/boost', [BoostController::class, 'checkout'])->whereNumber('product')->middleware('throttle:10,1')->name('products.boost');
         Route::post('/boost/{orderId}/sync', [BoostController::class, 'sync'])->name('boost.sync');
+
+        // Tandai Terjual & Batalkan Terjual
+        Route::post('/barang/{product}/terjual', [DashboardController::class, 'markSold'])->whereNumber('product')->name('products.mark-sold');
+        Route::post('/barang/{product}/tersedia', [DashboardController::class, 'markAvailable'])->whereNumber('product')->name('products.mark-available');
+
+        // Chat Web & Pencatat Klik WhatsApp
+        Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
+        Route::post('/barang/{product}/chat', [ChatController::class, 'start'])->whereNumber('product')->name('chat.start');
+        Route::post('/chat/{conversation}/kirim', [ChatController::class, 'send'])->whereNumber('conversation')->middleware('throttle:60,1')->name('chat.send');
+        Route::get('/chat/{conversation}/pesan', [ChatController::class, 'messages'])->whereNumber('conversation')->name('chat.messages');
+        Route::get('/barang/{product}/whatsapp', [ChatController::class, 'whatsapp'])->whereNumber('product')->name('products.whatsapp');
 
         // Panel Moderasi (Khusus Owner & Admin)
         Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {

@@ -137,6 +137,38 @@
                 </button>
 
                 @auth
+                    @php
+                        $unreadChatCount = \App\Models\Message::whereNull('read_at')
+                            ->where('sender_id', '!=', auth()->id())
+                            ->whereHas('conversation', function ($q) {
+                                $q->where('buyer_id', auth()->id())
+                                  ->orWhere('seller_id', auth()->id());
+                            })
+                            ->count();
+
+                        $initials = collect(explode(' ', trim(auth()->user()->name ?? 'U')))
+                            ->filter()
+                            ->map(fn($w) => strtoupper(substr($w, 0, 1)))
+                            ->take(2)
+                            ->implode('');
+                    @endphp
+
+                    {{-- Tombol Kotak Masuk / Chat Web --}}
+                    <a
+                        href="{{ route('chat.index') }}"
+                        aria-label="Pesan masuk"
+                        class="relative grid h-10 w-10 place-items-center transition hover:bg-black/5 dark:hover:bg-white/10 {{ request()->routeIs('chat.*') ? 'bg-black/5 text-cobalt dark:bg-white/10 dark:text-tag' : '' }}"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        </svg>
+                        @if($unreadChatCount > 0)
+                            <span class="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center bg-red-600 px-1 font-mono text-[10px] font-bold leading-none text-white">
+                                {{ $unreadChatCount > 99 ? '99+' : $unreadChatCount }}
+                            </span>
+                        @endif
+                    </a>
+
                     <a
                         href="{{ route('products.create') }}"
                         class="hidden h-10 items-center gap-1.5 bg-tag px-4 font-mono text-xs font-semibold uppercase tracking-wider text-black transition hover:-translate-y-0.5 active:translate-y-0 sm:inline-flex"
@@ -146,14 +178,6 @@
                         </svg>
                         Jual Barang
                     </a>
-
-                    @php
-                        $initials = collect(explode(' ', trim(auth()->user()->name ?? 'U')))
-                            ->filter()
-                            ->map(fn($w) => strtoupper(substr($w, 0, 1)))
-                            ->take(2)
-                            ->implode('');
-                    @endphp
 
                     <div class="relative" @click.outside="profileOpen = false">
                         <button
@@ -210,6 +234,20 @@
                                     <rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>
                                 </svg>
                                 Lapak Saya
+                            </a>
+
+                            <a href="{{ route('chat.index') }}" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                                <span class="flex items-center gap-3">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                    </svg>
+                                    Pesan Chat
+                                </span>
+                                @if($unreadChatCount > 0)
+                                    <span class="bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                                        {{ $unreadChatCount }}
+                                    </span>
+                                @endif
                             </a>
 
                             <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
@@ -326,4 +364,4 @@
     
     @stack('scripts')
 </body>
-</html>
+</html> 

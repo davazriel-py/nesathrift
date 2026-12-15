@@ -90,25 +90,54 @@
                     </div>
                 </div>
 
-                {{-- Info Penjual --}}
-                <div class="mt-6 border border-ink bg-bone p-4 dark:border-neutral-700 dark:bg-black">
-                    <div class="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                            <p class="font-mono text-[10px] uppercase tracking-[.18em] text-neutral-500">
-                                Penjual
-                            </p>
-                            <p class="mt-0.5 text-sm font-bold">
-                                {{ $product->seller->name }}
-                                @if ($product->seller->username)
-                                    <span class="font-mono text-xs font-normal text-neutral-500">({{ '@' . $product->seller->username }})</span>
-                                @endif
-                            </p>
+                {{-- Info Penjual (Klik untuk lihat profil & semua barang penjual) --}}
+                @php
+                    $sellerProfileUrl = $product->seller?->username
+                        ? route('sellers.show', $product->seller->username)
+                        : '#';
 
-                            @if ($product->seller->faculty || $product->seller->study_program)
-                                <p class="mt-0.5 font-mono text-xs text-neutral-500">
-                                    {{ collect([$product->seller->faculty, $product->seller->study_program])->filter()->implode(' · ') }}
-                                </p>
+                    $sellerInitials = collect(explode(' ', trim($product->seller->name ?? 'U')))
+                        ->filter()
+                        ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
+                        ->take(2)
+                        ->implode('');
+                @endphp
+
+                <a
+                    href="{{ $sellerProfileUrl }}"
+                    class="group mt-6 block border border-ink bg-bone p-4 transition hover:border-cobalt dark:border-neutral-700 dark:bg-black dark:hover:border-tag"
+                >
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="flex items-start gap-3">
+                            @if ($product->seller->avatar_url)
+                                <img
+                                    src="{{ $product->seller->avatar_url }}"
+                                    alt="{{ $product->seller->name }}"
+                                    class="h-10 w-10 shrink-0 border border-ink object-cover dark:border-neutral-700"
+                                >
+                            @else
+                                <span class="grid h-10 w-10 shrink-0 place-items-center bg-ink font-mono text-xs font-bold text-white dark:bg-white dark:text-black">
+                                    {{ $sellerInitials ?: 'U' }}
+                                </span>
                             @endif
+
+                            <div>
+                                <p class="font-mono text-[10px] uppercase tracking-[.18em] text-neutral-500">
+                                    Penjual
+                                </p>
+                                <p class="mt-0.5 text-sm font-bold group-hover:underline">
+                                    {{ $product->seller->name }}
+                                    @if ($product->seller->username)
+                                        <span class="font-mono text-xs font-normal text-neutral-500">({{ '@' . $product->seller->username }})</span>
+                                    @endif
+                                </p>
+
+                                @if ($product->seller->faculty || $product->seller->study_program)
+                                    <p class="mt-0.5 font-mono text-xs text-neutral-500">
+                                        {{ collect([$product->seller->faculty, $product->seller->study_program])->filter()->implode(' · ') }}
+                                    </p>
+                                @endif
+                            </div>
                         </div>
 
                         @if ($product->seller->isUnesaVerified())
@@ -119,7 +148,17 @@
                             </span>
                         @endif
                     </div>
-                </div>
+
+                    @if (! empty($product->seller->bio))
+                        <p class="mt-2.5 line-clamp-2 border-t border-dashed border-neutral-300 pt-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+                            {{ $product->seller->bio }}
+                        </p>
+                    @endif
+
+                    <div class="mt-2.5 flex items-center justify-end font-mono text-[11px] font-semibold uppercase tracking-wider text-cobalt group-hover:underline dark:text-tag">
+                        Lihat Profil & Semua Barang Penjual &rarr;
+                    </div>
+                </a>
             </div>
 
             {{-- Tombol Transaksi & Kontrol Pemilik --}}
@@ -132,20 +171,40 @@
                     <div class="border border-dashed border-neutral-400 px-4 py-3 text-center font-mono text-xs text-neutral-500 dark:border-neutral-700">
                         Ini adalah barang jualanmu sendiri.
                     </div>
-                @elseif ($product->whatsapp_chat_url)
+                @else
                     @auth
                         @if (auth()->user()->hasVerifiedOtp())
-                            <a
-                                href="{{ $product->whatsapp_chat_url }}"
-                                target="_blank"
-                                rel="noopener"
-                                class="inline-flex h-12 w-full items-center justify-center gap-2.5 bg-ink font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:-translate-y-0.5 hover:bg-tag hover:text-black dark:bg-tag dark:text-black dark:hover:opacity-90"
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
-                                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
-                                </svg>
-                                Chat Penjual via WhatsApp
-                            </a>
+                            <div class="grid gap-2.5 {{ $product->whatsapp_chat_url ? 'sm:grid-cols-2' : 'grid-cols-1' }}">
+                                {{-- Tombol 1: Chat langsung di Web --}}
+                                <form action="{{ route('chat.start', $product) }}" method="POST">
+                                    @csrf
+                                    <button
+                                        type="submit"
+                                        class="inline-flex h-12 w-full items-center justify-center gap-2 bg-ink px-4 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:-translate-y-0.5 hover:bg-cobalt dark:bg-tag dark:text-black dark:hover:opacity-90"
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
+                                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                        </svg>
+                                        Chat di Web
+                                    </button>
+                                </form>
+
+                                {{-- Tombol 2: Chat via WhatsApp (tercatat otomatis per user) --}}
+                                @if ($product->whatsapp_chat_url)
+                                    <a
+                                        href="{{ route('products.whatsapp', $product) }}"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="inline-flex h-12 w-full items-center justify-center gap-2 border border-ink bg-white px-4 font-mono text-xs font-semibold uppercase tracking-wider text-ink transition hover:-translate-y-0.5 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white dark:border-neutral-600 dark:bg-neutral-900 dark:text-white dark:hover:border-emerald-500 dark:hover:bg-emerald-600"
+                                    >
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4 shrink-0">
+                                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+                                        </svg>
+                                        Chat via WhatsApp
+                                    </a>
+                                @endif
+                            </div>
+
                             <p class="mt-2 text-center font-mono text-[11px] text-neutral-500">
                                 Disarankan bertemu langsung (COD) di area kampus sebelum membayar.
                             </p>
@@ -165,7 +224,7 @@
                             Masuk untuk Chat & Transaksi
                         </a>
                         <p class="mt-2 text-center font-mono text-[11px] text-neutral-500">
-                            Wajib login untuk melihat kontak penjual dan bertransaksi.
+                            Wajib login untuk menghubungi penjual dan bertransaksi.
                         </p>
                     @endauth
                 @endif
@@ -192,7 +251,7 @@
                             @can('delete', $product)
                                 <button
                                     type="button"
-                                    onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
+                                    onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}', {{ auth()->id() !== $product->user_id ? 'true' : 'false' }})"
                                     class="inline-flex h-10 items-center justify-center border border-red-600 font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
                                 >
                                     Hapus Barang

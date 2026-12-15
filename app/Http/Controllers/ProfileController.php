@@ -29,10 +29,12 @@ class ProfileController extends Controller
         if ($rawWa !== '' && str_starts_with($rawWa, '0')) {
             $rawWa = '62' . substr($rawWa, 1);
         }
+        $rawBio = trim((string) $request->input('bio'));
 
         $request->merge([
             'username' => $rawUsername,
             'whatsapp' => $rawWa !== '' ? $rawWa : null,
+            'bio'      => $rawBio !== '' ? $rawBio : null,
         ]);
 
         $validated = $request->validate([
@@ -46,10 +48,12 @@ class ProfileController extends Controller
             'nim'           => ['nullable', 'string', 'max:20', Rule::unique('users', 'nim')->ignore($user->id)],
             'faculty'       => ['nullable', 'string', 'max:100'],
             'study_program' => ['nullable', 'string', 'max:100'],
+            'bio'           => ['nullable', 'string', 'max:300'],
             'avatar'        => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'username.regex' => 'Username hanya boleh berisi huruf kecil, angka, titik, atau underscore.',
             'whatsapp.regex' => 'Format nomor WhatsApp tidak valid (contoh: 081234567890 atau 6281234567890).',
+            'bio.max'        => 'Bio maksimal 300 karakter.',
             'avatar.max'     => 'Ukuran foto profil maksimal 2 MB.',
         ]);
 

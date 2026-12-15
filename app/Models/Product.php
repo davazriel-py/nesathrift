@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class Product extends Model
@@ -48,9 +49,9 @@ class Product extends Model
     protected function casts(): array
     {
         return [
-            'price'      => 'integer',
-            'sold_price' => 'integer',
-            'sold_at'    => 'datetime',
+            'price'         => 'integer',
+            'sold_price'    => 'integer',
+            'sold_at'       => 'datetime',
             'boosted_until' => 'datetime',
         ];
     }
@@ -85,6 +86,85 @@ class Product extends Model
     public function wishlistedBy(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'wishlists')->withTimestamps();
+    }
+
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    public function whatsappClicks(): HasMany
+    {
+        return $this->hasMany(ProductWhatsappClick::class);
+    }
+
+    /**
+     * Gabungkan daftar calon pembeli dari Chat Web & Klik Link WhatsApp tanpa duplikat.
+     */
+    public function potentialBuyers(): Collection
+    {
+        $entries = [];
+
+        $conversations = $this->relationLoaded('conversations')
+            ? $this->conversations
+            : $this->conversations()->with('buyer')->get();
+
+        foreach ($conversations as $conv) {
+            $buyer = $conv->buyer;
+            if (! $buyer || $buyer->id === $this->user_id) {
+                continue;
+            }
+
+            $entries[$buyer->id] = [
+                'user'          => $buyer,
+                'has_chat'      => true,
+                'has_wa'        => false,
+                'last_activity' => $conv->last_message_at ?? $conv->updated_at ?? $conv->created_at,
+            ];
+        }
+
+        $clicks = $this->relationLoaded('whatsappClicks')
+            ? $this->whatsappClicks
+            : $this->whatsappClicks()->with('user')->get();
+
+        foreach ($clicks as $click) {
+            $user = $click->user;
+            if (! $user || $user->id === $this->user_id) {
+                continue;
+            }
+
+            $clickTime = $click->clicked_at ?? $click->updated_at ?? $click->created_at;
+
+            if (isset($entries[$user->id])) {
+                $entries[$user->id]['has_wa'] = true;
+                if ($clickTime && (! $entries[$user->id]['last_activity'] || $clickTime->gt($entries[$user->id]['last_activity']))) {
+                    $entries[$user->id]['last_activity'] = $clickTime;
+                }
+            } else {
+                $entries[$user->id] = [
+                    'user'          => $user,
+                    'has_chat'      => false,
+                    'has_wa'        => true,
+                    'last_activity' => $clickTime,
+                ];
+            }
+        }
+
+        return collect($entries)
+            ->map(function (array $item) {
+                $sources = [];
+                if ($item['has_chat']) {
+                    $sources[] = 'Chat Web';
+                }
+                if ($item['has_wa']) {
+                    $sources[] = 'Klik WA';
+                }
+                $item['source_label'] = implode(' & ', $sources);
+
+                return $item;
+            })
+            ->sortByDesc(fn (array $item) => $item['last_activity']?->timestamp ?? 0)
+            ->values();
     }
 
     /* ---------- Scopes ---------- */
@@ -217,11 +297,18 @@ class Product extends Model
     protected function soldInfo(): Attribute
     {
         return Attribute::get(function () {
-            if (! $this->isSold() || ! $this->buyer) {
+            if (! $this->isSold()) {
                 return null;
             }
-            return "Terjual kepada: {$this->buyer->name} ({$this->buyer->masked_email}) pada "
-                 . $this->sold_at->translatedFormat('d F Y');
+
+            $dateText = $this->sold_at ? ' pada ' . $this->sold_at->translatedFormat('d F Y') : '';
+
+            if ($this->buyer) {
+                $handle = $this->buyer->username ? " (@{$this->buyer->username})" : '';
+                return "Terjual kepada: {$this->buyer->name}{$handle}{$dateText}";
+            }
+
+            return "Barang ini sudah terjual{$dateText}.";
         });
     }
 }
