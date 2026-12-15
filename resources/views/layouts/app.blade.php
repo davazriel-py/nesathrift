@@ -74,7 +74,7 @@
             try { localStorage.setItem('nt-theme', this.dark ? 'dark' : 'light'); } catch (e) {}
         }
     }"
-    class="min-h-screen bg-bone font-sans text-ink antialiased dark:bg-black dark:text-neutral-100 motion-reduce:[&_*]:!animate-none motion-reduce:[&_*]:!transition-none"
+    class="flex min-h-screen flex-col bg-bone font-sans text-ink antialiased dark:bg-black dark:text-neutral-100 motion-reduce:[&_*]:!animate-none motion-reduce:[&_*]:!transition-none"
 >
     {{-- NAVBAR --}}
     <header class="sticky top-0 z-40 border-b border-neutral-300 bg-bone dark:border-neutral-800 dark:bg-black">
@@ -129,7 +129,7 @@
                     aria-label="Ganti tema"
                 >
                     <svg x-show="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
-                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l1.41 1.41"/>
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
                     </svg>
                     <svg x-show="!dark" x-cloak viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
                         <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
@@ -162,9 +162,17 @@
                             class="flex items-center gap-1.5"
                             aria-label="Menu akun"
                         >
-                            <span class="grid h-9 w-9 place-items-center bg-ink font-mono text-xs font-semibold text-white dark:bg-white dark:text-black">
-                                {{ $initials ?: 'U' }}
-                            </span>
+                            @if(auth()->user()->avatar_url)
+                                <img
+                                    src="{{ auth()->user()->avatar_url }}"
+                                    alt="{{ auth()->user()->name }}"
+                                    class="h-9 w-9 border border-ink object-cover dark:border-neutral-700"
+                                >
+                            @else
+                                <span class="grid h-9 w-9 place-items-center bg-ink font-mono text-xs font-semibold text-white dark:bg-white dark:text-black">
+                                    {{ $initials ?: 'U' }}
+                                </span>
+                            @endif
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="hidden h-4 w-4 text-neutral-500 sm:block">
                                 <path d="m6 9 6 6 6-6"/>
                             </svg>
@@ -188,6 +196,13 @@
                                     <rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>
                                 </svg>
                                 Dashboard
+                            </a>
+
+                            <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                                </svg>
+                                Edit Profil
                             </a>
 
                             <a href="{{ route('products.create') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900 sm:hidden">
@@ -250,7 +265,7 @@
 
     {{-- Flash Message --}}
     @if(session('status') || session('success') || session('error'))
-        <div class="mx-auto max-w-7xl px-4 pt-4">
+        <div class="mx-auto w-full max-w-7xl px-4 pt-4">
             @if(session('status') || session('success'))
                 <div class="border border-ink bg-tag px-4 py-3 font-mono text-xs font-medium text-black">
                     {{ session('status') ?? session('success') }}
@@ -265,17 +280,12 @@
     @endif
 
     {{-- KONTEN UTAMA --}}
-    <main class="mx-auto max-w-7xl px-4 pb-16 pt-6">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-6">
         @yield('content')
     </main>
 
-    {{-- FOOTER RINGKAS --}}
-    <footer class="border-t border-neutral-300 dark:border-neutral-800">
-        <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-6 font-mono text-xs text-neutral-500 sm:flex-row sm:items-center">
-            <p class="font-semibold uppercase tracking-wider text-ink dark:text-neutral-300">NesaThrift</p>
-            <p>Marketplace barang bekas sesama mahasiswa.</p>
-        </div>
-    </footer>
+    {{-- FOOTER --}}
+    @include('partials.footer')
     
     @stack('scripts')
 </body>

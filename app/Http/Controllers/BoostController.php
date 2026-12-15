@@ -104,7 +104,7 @@ class BoostController extends Controller
 
         $transaction = BoostTransaction::where('order_id', $orderId)->first();
         if (! $transaction) {
-            return response()->json(['message' => 'Transaction not found'], 404);
+            return response()->json(['message' => 'OK'], 200);
         }
 
         $this->applyMidtransStatus(

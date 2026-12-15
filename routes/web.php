@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BoostController;
+use App\Http\Controllers\ProfileController;
 
 Route::get('/storage/{path}', function ($path) {
     if (!Storage::disk('public')->exists($path)) {
@@ -61,6 +62,11 @@ Route::middleware('auth')->group(function () {
     // Harus login DAN sudah verifikasi OTP
     Route::middleware('otp.verified')->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        
+        Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::patch('/profil', [ProfileController::class, 'update'])->name('profile.update');
+        Route::put('/profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+        Route::delete('/profil/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
 
         Route::get('/barang/tambah', [ProductController::class, 'create'])->name('products.create');
         Route::post('/barang', [ProductController::class, 'store'])->middleware('throttle:20,1')->name('products.store');

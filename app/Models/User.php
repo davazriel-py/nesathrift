@@ -106,4 +106,19 @@ class User extends Authenticatable
     {
         return Attribute::get(fn () => $this->whatsapp ? 'https://wa.me/' . $this->whatsapp : null);
     }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            if (! $this->avatar) {
+                return null;
+            }
+
+            if (str_starts_with($this->avatar, 'http://') || str_starts_with($this->avatar, 'https://')) {
+                return $this->avatar;
+            }
+
+            return asset('storage/' . $this->avatar);
+        });
+    }
 }

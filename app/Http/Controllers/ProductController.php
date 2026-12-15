@@ -53,12 +53,6 @@ class ProductController extends Controller
             default     => $query->latest(),
         };
 
-        match ($request->get('sort', 'newest')) {
-            'cheap'     => $query->orderBy('price', 'asc'),
-            'expensive' => $query->orderBy('price', 'desc'),
-            default     => $query->latest(),
-        };
-
         $products = $query->paginate(12)->withQueryString();
 
         if ($request->ajax() || $request->boolean('ajax')) {
