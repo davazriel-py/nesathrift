@@ -89,7 +89,7 @@
 
         @if ($products->isNotEmpty())
             <div class="space-y-3">
-                @foreach ($products as$product)
+                @foreach ($products as $product)
                     @php
                         $buyersPayload = $product->potentialBuyers()->map(fn ($item) => [
                             'id'           => $item['user']->id,
