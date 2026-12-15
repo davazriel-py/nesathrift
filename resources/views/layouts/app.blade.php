@@ -182,7 +182,7 @@
                             x-show="profileOpen"
                             x-cloak
                             x-transition.origin.top.right.duration.150ms
-                            class="absolute right-0 mt-2 w-56 border border-ink bg-white dark:border-neutral-700 dark:bg-neutral-950"
+                            class="absolute right-0 mt-2 w-60 border border-ink bg-white dark:border-neutral-700 dark:bg-neutral-950"
                         >
                             <div class="border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
                                 <p class="truncate text-sm font-bold">{{ auth()->user()->name }}</p>
@@ -191,11 +191,25 @@
                                 @endif
                             </div>
 
+                            @if(auth()->user()->isStaff())
+                                <a href="{{ route('admin.index') }}" class="flex items-center justify-between border-b border-neutral-200 bg-tag/15 px-4 py-2.5 text-sm font-semibold hover:bg-tag/25 dark:border-neutral-800">
+                                    <span class="flex items-center gap-3">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                        </svg>
+                                        Panel {{ auth()->user()->isOwner() ? 'Owner' : 'Admin' }}
+                                    </span>
+                                    <span class="bg-tag px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-black">
+                                        {{ auth()->user()->role }}
+                                    </span>
+                                </a>
+                            @endif
+
                             <a href="{{ route('dashboard') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                                     <rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>
                                 </svg>
-                                Dashboard
+                                Lapak Saya
                             </a>
 
                             <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
@@ -262,6 +276,29 @@
             </div>
         </form>
     </header>
+
+    {{-- Banner Peringatan dari Admin/Owner --}}
+    @auth
+        @php $unreadWarnings = auth()->user()->unreadWarnings; @endphp
+        @if($unreadWarnings->isNotEmpty())
+            <div class="mx-auto w-full max-w-7xl space-y-2 px-4 pt-4">
+                @foreach($unreadWarnings as $warning)
+                    <div class="flex flex-wrap items-center justify-between gap-3 border border-ink bg-tag px-4 py-3 text-black">
+                        <div class="text-xs">
+                            <span class="font-mono font-bold uppercase tracking-wider">Peringatan Moderator:</span>
+                            <span class="ml-1 font-medium">{{ $warning->message }}</span>
+                        </div>
+                        <form method="POST" action="{{ route('warnings.dismiss', $warning) }}" class="shrink-0">
+                            @csrf
+                            <button type="submit" class="bg-ink px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-white transition hover:opacity-90">
+                                Saya Mengerti
+                            </button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    @endauth
 
     {{-- Flash Message --}}
     @if(session('status') || session('success') || session('error'))

@@ -12,13 +12,20 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-    $middleware->trustProxies(at: '*');
-    $middleware->alias([
-        'otp.verified' => \App\Http\Middleware\EnsureOtpVerified::class,
-    ]);
-    $middleware->validateCsrfTokens(except: [
-    'midtrans/callback',
-    ]);
+        $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [
+            \App\Http\Middleware\CheckBanned::class,
+        ]);
+
+        $middleware->alias([
+            'otp.verified' => \App\Http\Middleware\EnsureOtpVerified::class,
+            'staff'        => \App\Http\Middleware\EnsureStaff::class,
+        ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'midtrans/callback',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

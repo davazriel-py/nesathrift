@@ -12,7 +12,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5">
                 <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
-            Kembali ke dashboard
+            Kembali ke toko
         </a>
 
         <span class="text-neutral-500">FORM PENJUAL</span>

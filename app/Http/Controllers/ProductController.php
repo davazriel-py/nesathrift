@@ -15,11 +15,14 @@ class ProductController extends Controller
     // Halaman beranda & katalog (publik)
     public function index(Request $request)
     {
-        $categories = Category::withCount('products')
+        $categories = Category::withCount(['products' => function ($q) {
+            $q->whereHas('seller', fn ($s) => $s->whereNull('banned_at'));
+        }])
             ->orderBy('id')
             ->get();
 
-        $query = Product::with(['category', 'seller', 'images']);
+        $query = Product::with(['category', 'seller', 'images'])
+            ->whereHas('seller', fn ($q) => $q->whereNull('banned_at'));
 
         if ($request->filled('q')) {
             $keyword = trim($request->q);
@@ -43,7 +46,7 @@ class ProductController extends Controller
         if ($request->filled('max_price') && is_numeric($request->max_price)) {
             $query->where('price', '<=', (int) $request->max_price);
         }
-        
+
         // Produk yang sedang di-boost selalu tampil di urutan teratas
         $query->boostedFirst();
 
@@ -63,8 +66,13 @@ class ProductController extends Controller
             ]);
         }
 
-        $latestProducts = Product::latest()->take(5)->get();
-        $totalProducts = Product::count();
+        $latestProducts = Product::whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
+            ->latest()
+            ->take(5)
+            ->get();
+
+        $totalProducts = Product::whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
+            ->count();
 
         return view('home', compact('products', 'categories', 'latestProducts', 'totalProducts'));
     }
@@ -73,6 +81,11 @@ class ProductController extends Controller
     public function show(Product $product)
     {
         $product->load(['seller', 'category', 'buyer', 'images']);
+
+        // Sembunyikan halaman produk jika penjual diblokir (kecuali dilihat oleh Owner/Admin)
+        if ($product->seller?->isBanned() && ! auth()->user()?->isStaff()) {
+            abort(404);
+        }
 
         return view('products.show', compact('product'));
     }
@@ -173,6 +186,10 @@ class ProductController extends Controller
 
         $product->update($data);
 
+        if (auth()->id() !== $product->user_id) {
+            return redirect()->route('admin.index')->with('status', 'Barang pengguna berhasil diperbarui.');
+        }
+
         return redirect()->route('dashboard')->with('status', 'Barang berhasil diperbarui.');
     }
 
@@ -180,6 +197,7 @@ class ProductController extends Controller
     {
         Gate::authorize('delete', $product);
         $product->load('images');
+        $isModeratorAction = auth()->id() !== $product->user_id;
 
         foreach ($product->images as $img) {
             if ($img->image_path && ! str_starts_with($img->image_path, 'http')) {
@@ -192,6 +210,10 @@ class ProductController extends Controller
         }
 
         $product->delete();
+
+        if ($isModeratorAction) {
+            return redirect()->route('admin.index')->with('status', 'Barang pengguna berhasil dihapus.');
+        }
 
         return redirect()->route('dashboard')->with('status', 'Barang berhasil dihapus.');
     }

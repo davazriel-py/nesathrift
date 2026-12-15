@@ -1,17 +1,18 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OtpController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\BoostController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use App\Http\Controllers\Auth\GoogleAuthController;
-use App\Http\Controllers\BoostController;
-use App\Http\Controllers\ProfileController;
 
 Route::get('/storage/{path}', function ($path) {
     if (!Storage::disk('public')->exists($path)) {
@@ -54,6 +55,11 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/keluar', [LoginController::class, 'destroy'])->name('logout');
 
+    // Tutup banner peringatan dari Admin/Owner
+    Route::post('/peringatan/{warning}/baca', [AdminController::class, 'dismissWarning'])
+        ->whereNumber('warning')
+        ->name('warnings.dismiss');
+
     // Verifikasi OTP
     Route::get('/verifikasi-otp', [OtpController::class, 'show'])->name('otp.notice');
     Route::post('/verifikasi-otp', [OtpController::class, 'verify'])->middleware('throttle:6,1')->name('otp.verify');
@@ -75,6 +81,16 @@ Route::middleware('auth')->group(function () {
         Route::delete('/barang/{product}', [ProductController::class, 'destroy'])->whereNumber('product')->name('products.destroy');
         Route::post('/barang/{product}/boost', [BoostController::class, 'checkout'])->whereNumber('product')->middleware('throttle:10,1')->name('products.boost');
         Route::post('/boost/{orderId}/sync', [BoostController::class, 'sync'])->name('boost.sync');
+
+        // Panel Moderasi (Khusus Owner & Admin)
+        Route::middleware('staff')->prefix('admin')->name('admin.')->group(function () {
+            Route::get('/', [AdminController::class, 'index'])->name('index');
+            Route::post('/users/{user}/promote', [AdminController::class, 'promoteAdmin'])->whereNumber('user')->name('users.promote');
+            Route::post('/users/{user}/demote', [AdminController::class, 'demoteAdmin'])->whereNumber('user')->name('users.demote');
+            Route::post('/users/{user}/ban', [AdminController::class, 'banUser'])->whereNumber('user')->name('users.ban');
+            Route::post('/users/{user}/unban', [AdminController::class, 'unbanUser'])->whereNumber('user')->name('users.unban');
+            Route::post('/users/{user}/warn', [AdminController::class, 'warnUser'])->whereNumber('user')->name('users.warn');
+        });
     });
 });
 

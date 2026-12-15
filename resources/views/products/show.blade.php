@@ -170,27 +170,35 @@
                     @endauth
                 @endif
 
-                {{-- Kontrol Pemilik Barang --}}
+                {{-- Kontrol Pemilik / Moderator Barang --}}
                 @if (auth()->user()?->can('update', $product) || auth()->user()?->can('delete', $product))
-                    <div class="mt-5 grid grid-cols-2 gap-3 border-t border-dashed border-neutral-300 pt-4 font-mono text-xs dark:border-neutral-800">
-                        @can('update', $product)
-                            <a
-                                href="{{ route('products.edit', $product) }}"
-                                class="inline-flex h-10 items-center justify-center border border-ink font-semibold uppercase tracking-wider transition hover:bg-ink hover:text-white dark:border-neutral-600 dark:hover:bg-white dark:hover:text-black"
-                            >
-                                Edit Barang
-                            </a>
-                        @endcan
+                    <div class="mt-5 border-t border-dashed border-neutral-300 pt-4 font-mono text-xs dark:border-neutral-800">
+                        @if (auth()->id() !== $product->user_id)
+                            <p class="mb-2.5 text-[10px] font-semibold uppercase tracking-[.18em] text-amber-600 dark:text-tag">
+                                Kontrol {{ strtoupper(auth()->user()->role) }} · Barang Milik {{ '@' . ($product->seller->username ?? 'user') }}
+                            </p>
+                        @endif
 
-                        @can('delete', $product)
-                            <button
-                                type="button"
-                                onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
-                                class="inline-flex h-10 items-center justify-center border border-red-600 font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
-                            >
-                                Hapus Barang
-                            </button>
-                        @endcan
+                        <div class="grid grid-cols-2 gap-3">
+                            @can('update', $product)
+                                <a
+                                    href="{{ route('products.edit', $product) }}"
+                                    class="inline-flex h-10 items-center justify-center border border-ink font-semibold uppercase tracking-wider transition hover:bg-ink hover:text-white dark:border-neutral-600 dark:hover:bg-white dark:hover:text-black"
+                                >
+                                    Edit Barang
+                                </a>
+                            @endcan
+
+                            @can('delete', $product)
+                                <button
+                                    type="button"
+                                    onclick="openDeleteModal('{{ route('products.destroy', $product) }}', '{{ addslashes($product->title) }}')"
+                                    class="inline-flex h-10 items-center justify-center border border-red-600 font-semibold uppercase tracking-wider text-red-600 transition hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:bg-red-600 dark:hover:text-white"
+                                >
+                                    Hapus Barang
+                                </button>
+                            @endcan
+                        </div>
                     </div>
                 @endif
             </div>

@@ -30,8 +30,41 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'otp_expires_at'    => 'datetime',
             'otp_sent_at'       => 'datetime',
+            'banned_at'         => 'datetime',
             'password'          => 'hashed',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (User $user) {
+            // 1. Role owner yang sudah ada tidak bisa diubah siapa pun
+            if ($user->exists && $user->getOriginal('role') === 'owner' && $user->isDirty('role')) {
+                throw new \LogicException('Role Owner bersifat permanen dan tidak dapat diubah.');
+            }
+
+            // 2. Owner tidak bisa di-ban
+            if ($user->role === 'owner' && $user->banned_at !== null) {
+                throw new \LogicException('Akun Owner tidak dapat diblokir.');
+            }
+
+            // 3. Hanya boleh ada 1 akun Owner di seluruh sistem
+            if ($user->role === 'owner' && $user->isDirty('role')) {
+                $ownerExists = static::where('role', 'owner')
+                    ->when($user->exists, fn ($q) => $q->where('id', '!=', $user->id))
+                    ->exists();
+
+                if ($ownerExists) {
+                    throw new \LogicException('Owner hanya boleh dimiliki oleh 1 akun.');
+                }
+            }
+        });
+
+        static::deleting(function (User $user) {
+            if ($user->role === 'owner') {
+                throw new \LogicException('Akun Owner tidak dapat dihapus.');
+            }
+        });
     }
 
     /* ---------- Relasi ---------- */
@@ -61,7 +94,39 @@ class User extends Authenticatable
         return $this->belongsToMany(Product::class, 'wishlists')->withTimestamps();
     }
 
-    /* ---------- Helper ---------- */
+    public function warnings(): HasMany
+    {
+        return $this->hasMany(UserWarning::class)->latest();
+    }
+
+    public function unreadWarnings(): HasMany
+    {
+        return $this->hasMany(UserWarning::class)->whereNull('read_at')->latest();
+    }
+
+    /* ---------- Helper Role & Moderasi ---------- */
+
+    public function isOwner(): bool
+    {
+        return $this->role === 'owner';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isStaff(): bool
+    {
+        return in_array($this->role, ['owner', 'admin'], true);
+    }
+
+    public function isBanned(): bool
+    {
+        return $this->banned_at !== null;
+    }
+
+    /* ---------- Helper Akun & OTP ---------- */
 
     public function hasVerifiedOtp(): bool
     {
