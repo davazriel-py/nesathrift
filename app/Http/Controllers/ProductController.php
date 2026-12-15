@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\UserNotification;
 use App\Services\CloudinaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -187,6 +188,15 @@ class ProductController extends Controller
         $product->update($data);
 
         if (auth()->id() !== $product->user_id) {
+            UserNotification::sendTo(
+                userId: $product->user_id,
+                type: 'product_edited',
+                title: 'Barangmu Diedit Moderator',
+                body: "Listing \"{$product->title}\" telah diperbarui oleh moderator.",
+                url: route('products.show', $product),
+                actorId: auth()->id()
+            );
+
             return redirect()->route('admin.index')->with('status', 'Barang pengguna berhasil diperbarui.');
         }
 
@@ -198,6 +208,8 @@ class ProductController extends Controller
         Gate::authorize('delete', $product);
         $product->load('images');
         $isModeratorAction = auth()->id() !== $product->user_id;
+        $ownerId = $product->user_id;
+        $productTitle = $product->title;
 
         foreach ($product->images as $img) {
             if ($img->image_path && ! str_starts_with($img->image_path, 'http')) {
@@ -212,6 +224,17 @@ class ProductController extends Controller
         $product->delete();
 
         if ($isModeratorAction) {
+            if ($ownerId) {
+                UserNotification::sendTo(
+                    userId: $ownerId,
+                    type: 'product_deleted',
+                    title: 'Barangmu Dihapus Moderator',
+                    body: "Listing \"{$productTitle}\" telah dihapus oleh moderator karena melanggar ketentuan marketplace.",
+                    url: route('dashboard'),
+                    actorId: auth()->id()
+                );
+            }
+
             return redirect()->route('admin.index')->with('status', 'Barang pengguna berhasil dihapus.');
         }
 

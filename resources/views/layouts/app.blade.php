@@ -146,6 +146,8 @@
                             })
                             ->count();
 
+                        $unreadNotifCount = auth()->user()->unreadNotificationsCount();
+
                         $initials = collect(explode(' ', trim(auth()->user()->name ?? 'U')))
                             ->filter()
                             ->map(fn($w) => strtoupper(substr($w, 0, 1)))
@@ -153,10 +155,29 @@
                             ->implode('');
                     @endphp
 
+                    {{-- Tombol Riwayat Notifikasi --}}
+                    <a
+                        href="{{ route('notifications.index') }}"
+                        aria-label="Riwayat notifikasi"
+                        title="Notifikasi"
+                        class="relative grid h-10 w-10 place-items-center transition hover:bg-black/5 dark:hover:bg-white/10 {{ request()->routeIs('notifications.*') ? 'bg-black/5 text-cobalt dark:bg-white/10 dark:text-tag' : '' }}"
+                    >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
+                            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                        </svg>
+                        @if($unreadNotifCount > 0)
+                            <span class="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center bg-red-600 px-1 font-mono text-[10px] font-bold leading-none text-white">
+                                {{ $unreadNotifCount > 99 ? '99+' : $unreadNotifCount }}
+                            </span>
+                        @endif
+                    </a>
+
                     {{-- Tombol Kotak Masuk / Chat Web --}}
                     <a
                         href="{{ route('chat.index') }}"
                         aria-label="Pesan masuk"
+                        title="Chat"
                         class="relative grid h-10 w-10 place-items-center transition hover:bg-black/5 dark:hover:bg-white/10 {{ request()->routeIs('chat.*') ? 'bg-black/5 text-cobalt dark:bg-white/10 dark:text-tag' : '' }}"
                     >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-5 w-5">
@@ -234,6 +255,21 @@
                                     <rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>
                                 </svg>
                                 Lapak Saya
+                            </a>
+
+                            <a href="{{ route('notifications.index') }}" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
+                                <span class="flex items-center gap-3">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                                        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
+                                        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+                                    </svg>
+                                    Notifikasi
+                                </span>
+                                @if($unreadNotifCount > 0)
+                                    <span class="bg-red-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+                                        {{ $unreadNotifCount }}
+                                    </span>
+                                @endif
                             </a>
 
                             <a href="{{ route('chat.index') }}" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-900">
@@ -364,4 +400,4 @@
     
     @stack('scripts')
 </body>
-</html> 
+</html>

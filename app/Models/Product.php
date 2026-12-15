@@ -311,4 +311,16 @@ class Product extends Model
             return "Barang ini sudah terjual{$dateText}.";
         });
     }
+
+    public function comments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProductComment::class);
+    }
+
+    public function rootComments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProductComment::class)
+            ->whereNull('parent_id')
+            ->latest();
+    }
 }

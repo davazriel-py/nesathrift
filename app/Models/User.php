@@ -186,4 +186,14 @@ class User extends Authenticatable
             return asset('storage/' . $this->avatar);
         });
     }
+
+    public function notifications(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserNotification::class)->latest();
+    }
+
+    public function unreadNotificationsCount(): int
+    {
+        return $this->notifications()->whereNull('read_at')->count();
+    } 
 }

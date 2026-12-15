@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Product;
+use App\Models\UserNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -50,14 +51,29 @@ class DashboardController extends Controller
             $buyerId = null;
         }
 
+        $finalSoldPrice = $validated['sold_price'] ?? $product->price;
+
         $product->update([
             'status'     => Product::STATUS_SOLD,
             'buyer_id'   => $buyerId,
-            'sold_price' => $validated['sold_price'] ?? $product->price,
+            'sold_price' => $finalSoldPrice,
             'sold_at'    => now(),
         ]);
 
         $product->load('buyer');
+
+        if ($product->buyer) {
+            $formattedPrice = 'Rp ' . number_format($finalSoldPrice, 0, ',', '.');
+
+            UserNotification::sendTo(
+                userId: $product->buyer->id,
+                type: 'sold',
+                title: 'Barang Ditandai Terjual Kepadamu',
+                body: "{$request->user()->name} menandai \"{$product->title}\" terjual kepadamu ({$formattedPrice}).",
+                url: route('products.show', $product),
+                actorId: $request->user()->id
+            );
+        }
 
         $message = $product->buyer
             ? "Barang ditandai terjual kepada {$product->buyer->name}."

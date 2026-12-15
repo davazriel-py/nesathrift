@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Models\UserNotification;
 use App\Models\UserWarning;
 use Illuminate\Http\Request;
 
@@ -57,6 +58,15 @@ class AdminController extends Controller
         $user->role = 'admin';
         $user->save();
 
+        UserNotification::sendTo(
+            userId: $user->id,
+            type: 'role',
+            title: 'Status Akun Diperbarui: Admin',
+            body: "Selamat! Akunmu telah diangkat menjadi Admin NesaThrift oleh {$request->user()->name}.",
+            url: route('admin.index'),
+            actorId: $request->user()->id
+        );
+
         return back()->with('status', "{$user->name} (@{$user->username}) sekarang menjadi Admin.");
     }
 
@@ -71,6 +81,15 @@ class AdminController extends Controller
 
         $user->role = 'user';
         $user->save();
+
+        UserNotification::sendTo(
+            userId: $user->id,
+            type: 'role',
+            title: 'Status Admin Dicabut',
+            body: "Status Admin pada akunmu telah dicabut oleh {$request->user()->name}.",
+            url: route('dashboard'),
+            actorId: $request->user()->id
+        );
 
         return back()->with('status', "Status Admin {$user->name} (@{$user->username}) telah dicabut.");
     }
@@ -96,15 +115,33 @@ class AdminController extends Controller
         $user->ban_reason = $validated['ban_reason'];
         $user->save();
 
+        UserNotification::sendTo(
+            userId: $user->id,
+            type: 'ban',
+            title: 'Akun Kamu Diblokir',
+            body: "Alasan pemblokiran: {$validated['ban_reason']}",
+            url: null,
+            actorId: $actor->id
+        );
+
         return back()->with('status', "Akun @{$user->username} berhasil diblokir.");
     }
 
     // OWNER & ADMIN: Buka blokir user
-    public function unbanUser(User $user)
+    public function unbanUser(Request $request, User $user)
     {
         $user->banned_at = null;
         $user->ban_reason = null;
         $user->save();
+
+        UserNotification::sendTo(
+            userId: $user->id,
+            type: 'unban',
+            title: 'Blokir Akun Dibuka',
+            body: 'Akses akun NesaThrift kamu telah dipulihkan oleh moderator.',
+            url: route('home'),
+            actorId: $request->user()->id
+        );
 
         return back()->with('status', "Blokir akun @{$user->username} telah dibuka.");
     }
@@ -125,6 +162,15 @@ class AdminController extends Controller
             'admin_id' => $request->user()->id,
             'message'  => $validated['message'],
         ]);
+
+        UserNotification::sendTo(
+            userId: $user->id,
+            type: 'warning',
+            title: 'Peringatan dari Moderator',
+            body: $validated['message'],
+            url: route('dashboard'),
+            actorId: $request->user()->id
+        );
 
         return back()->with('status', "Peringatan terkirim ke @{$user->username}.");
     }

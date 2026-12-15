@@ -3,9 +3,9 @@
 @section('title', $product->title . ' - NesaThrift')
 
 @section('content')
-<section class="mx-auto max-w-5xl">
+<section class="mx-auto max-w-5xl space-y-6">
     {{-- Navigasi Atas --}}
-    <div class="mb-4 flex items-center justify-between gap-4 font-mono text-xs">
+    <div class="flex items-center justify-between gap-4 font-mono text-xs">
         <a
             href="{{ route('home') }}"
             class="inline-flex items-center gap-2 uppercase tracking-wider text-neutral-600 transition hover:text-ink dark:text-neutral-400 dark:hover:text-tag"
@@ -260,6 +260,410 @@
                         </div>
                     </div>
                 @endif
+            </div>
+        </div>
+    </div>
+
+    {{-- BAGIAN DISKUSI & KOMENTAR PRODUK --}}
+    @php
+        $commentThreads = $product->comments()
+            ->whereNull('parent_id')
+            ->with(['user', 'replies.user', 'replies.replyToUser'])
+            ->oldest()
+            ->get();
+
+        $totalCommentsCount = $commentThreads->count() + $commentThreads->sum(fn ($c) => $c->replies->count());
+    @endphp
+
+    <div
+        id="komentar"
+        x-data="{
+            activeThreadId: {{ old('parent_id') ? (int) old('parent_id') : 'null' }},
+            replyToUserId: {{ old('reply_to_user_id') ? (int) old('reply_to_user_id') : 'null' }},
+            replyToLabel: @js(old('reply_to_label', '')),
+            openReply(threadId, userId, usernameLabel) {
+                this.activeThreadId = threadId;
+                this.replyToUserId = userId;
+                this.replyToLabel = usernameLabel;
+                this.$nextTick(() => {
+                    const input = document.getElementById('reply-input-' + threadId);
+                    if (input) input.focus();
+                });
+            },
+            closeReply() {
+                this.activeThreadId = null;
+                this.replyToUserId = null;
+                this.replyToLabel = '';
+            }
+        }"
+        class="border border-ink bg-white dark:border-neutral-700 dark:bg-neutral-950"
+    >
+        {{-- Header Diskusi --}}
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-ink px-6 py-4 dark:border-neutral-700 sm:px-8">
+            <div>
+                <p class="font-mono text-[10px] uppercase tracking-[.2em] text-neutral-500">
+                    Tanya Jawab Publik
+                </p>
+                <h2 class="mt-0.5 text-xl font-black uppercase tracking-tight [font-stretch:75%] sm:text-2xl">
+                    Diskusi & Komentar
+                    <span class="ml-1.5 inline-block align-middle bg-ink px-2 py-0.5 font-mono text-xs font-bold text-white dark:bg-tag dark:text-black">
+                        {{ $totalCommentsCount }}
+                    </span>
+                </h2>
+            </div>
+
+            <p class="font-mono text-[11px] text-neutral-500">
+                Tanyakan detail kondisi, ukuran, atau titik COD kampus di sini.
+            </p>
+        </div>
+
+        <div class="p-6 sm:p-8">
+            {{-- Form Komentar Baru --}}
+            @auth
+                <form action="{{ route('products.comments.store', $product) }}" method="POST" class="space-y-3">
+                    @csrf
+                    <div>
+                        <label for="new-comment-body" class="mb-1.5 block font-mono text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                            Tulis Pertanyaan atau Komentar sebagai {{ '@' . (auth()->user()->username ?? auth()->user()->name) }}
+                        </label>
+                        <textarea
+                            id="new-comment-body"
+                            name="body"
+                            rows="3"
+                            maxlength="1000"
+                            required
+                            placeholder="Contoh: Kak, minus pemakaiannya di bagian mana ya? Bisa COD di Ketintang besok?"
+                            class="w-full border border-neutral-300 bg-bone/50 p-3.5 text-sm outline-none transition placeholder:text-neutral-400 focus:border-ink focus:bg-white dark:border-neutral-700 dark:bg-black dark:focus:border-tag"
+                        >{{ old('parent_id') ? '' : old('body') }}</textarea>
+                        @if (! old('parent_id'))
+                            @error('body')
+                                <p class="mt-1 font-mono text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                            @enderror
+                        @endif
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="font-mono text-[11px] text-neutral-400">
+                            Maks. 1000 karakter · Gunakan @username untuk menyebut pengguna
+                        </span>
+                        <button
+                            type="submit"
+                            class="inline-flex h-10 items-center bg-ink px-5 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:-translate-y-0.5 hover:bg-cobalt dark:bg-tag dark:text-black dark:hover:opacity-90"
+                        >
+                            Kirim Komentar
+                        </button>
+                    </div>
+                </form>
+            @else
+                <div class="flex flex-wrap items-center justify-between gap-4 border border-dashed border-neutral-400 bg-bone/60 p-4 dark:border-neutral-700 dark:bg-black/60">
+                    <p class="text-sm text-neutral-600 dark:text-neutral-300">
+                        Ingin bertanya ke penjual atau membalas komentar? Silakan masuk terlebih dahulu.
+                    </p>
+                    <a
+                        href="{{ route('login') }}"
+                        class="inline-flex h-9 items-center bg-ink px-4 font-mono text-xs font-semibold uppercase tracking-wider text-white transition hover:opacity-90 dark:bg-tag dark:text-black"
+                    >
+                        Masuk untuk Berkomentar
+                    </a>
+                </div>
+            @endauth
+
+            {{-- Daftar Thread Komentar --}}
+            <div class="mt-8 space-y-6">
+                @forelse ($commentThreads as $comment)
+                    @php
+                        $commentAuthor = $comment->user;
+                        $commentInitials = collect(explode(' ', trim($commentAuthor->name ?? 'U')))
+                            ->filter()
+                            ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
+                            ->take(2)
+                            ->implode('');
+
+                        $canDeleteComment = auth()->check() && (
+                            auth()->id() === $comment->user_id ||
+                            auth()->id() === $product->user_id ||
+                            auth()->user()->isStaff()
+                        );
+
+                        $deleteCommentUrl = \Illuminate\Support\Facades\Route::has('comments.destroy')
+                            ? route('comments.destroy', $comment)
+                            : route('products.comments.destroy', [$product, $comment]);
+
+                        $formattedCommentBody = preg_replace(
+                            '/@([a-zA-Z0-9_.-]+)/',
+                            '<span class="font-mono font-semibold text-cobalt dark:text-tag">@$1</span>',
+                            nl2br(e($comment->body))
+                        );
+                    @endphp
+
+                    <article id="comment-{{ $comment->id }}" class="border-b border-dashed border-neutral-300 pb-6 last:border-b-0 last:pb-0 dark:border-neutral-800">
+                        {{-- Komentar Utama --}}
+                        <div class="flex items-start gap-3">
+                            @if ($commentAuthor?->avatar_url)
+                                <img
+                                    src="{{ $commentAuthor->avatar_url }}"
+                                    alt="{{ $commentAuthor->name }}"
+                                    class="h-9 w-9 shrink-0 border border-ink object-cover dark:border-neutral-700"
+                                >
+                            @else
+                                <span class="grid h-9 w-9 shrink-0 place-items-center bg-ink font-mono text-xs font-bold text-white dark:bg-white dark:text-black">
+                                    {{ $commentInitials ?: 'U' }}
+                                </span>
+                            @endif
+
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if ($commentAuthor?->username)
+                                        <a href="{{ route('sellers.show', $commentAuthor->username) }}" class="text-sm font-bold hover:underline">
+                                            {{ $commentAuthor->name }}
+                                        </a>
+                                        <span class="font-mono text-xs text-neutral-500">
+                                            {{ '@' . $commentAuthor->username }}
+                                        </span>
+                                    @else
+                                        <span class="text-sm font-bold">
+                                            {{ $commentAuthor->name ?? 'Pengguna' }}
+                                        </span>
+                                    @endif
+
+                                    @if ($comment->user_id === $product->user_id)
+                                        <span class="bg-tag px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black">
+                                            Penjual
+                                        </span>
+                                    @endif
+
+                                    @if ($commentAuthor?->isStaff())
+                                        <span class="border border-ink bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white dark:border-neutral-600">
+                                            {{ strtoupper($commentAuthor->role) }}
+                                        </span>
+                                    @endif
+
+                                    <span class="font-mono text-[11px] text-neutral-400">
+                                        · {{ $comment->created_at?->diffForHumans() }}
+                                    </span>
+                                </div>
+
+                                <div class="mt-1.5 break-words text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+                                    {!! $formattedCommentBody !!}
+                                </div>
+
+                                {{-- Aksi Komentar Utama --}}
+                                <div class="mt-2 flex items-center gap-4 font-mono text-[11px]">
+                                    @auth
+                                        <button
+                                            type="button"
+                                            @click="openReply({{ $comment->id }}, {{ $comment->user_id }}, @js($commentAuthor?->username ? '@' . $commentAuthor->username : ($commentAuthor?->name ?? 'Pengguna')))"
+                                            class="font-semibold uppercase tracking-wider text-neutral-500 transition hover:text-cobalt dark:hover:text-tag"
+                                        >
+                                            Balas
+                                        </button>
+                                    @endauth
+
+                                    @if ($canDeleteComment)
+                                        <form
+                                            action="{{ $deleteCommentUrl }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Hapus komentar ini beserta seluruh balasannya?')"
+                                        >
+                                            @csrf
+                                            @method('DELETE')
+                                            <button
+                                                type="submit"
+                                                class="font-semibold uppercase tracking-wider text-neutral-400 transition hover:text-red-600 dark:hover:text-red-400"
+                                            >
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Balasan Bertingkat (Nested Replies) --}}
+                        @if ($comment->replies->isNotEmpty())
+                            <div class="ml-4 mt-4 space-y-4 border-l-2 border-neutral-300 pl-4 dark:border-neutral-700 sm:ml-6 sm:pl-5">
+                                @foreach ($comment->replies as $reply)
+                                    @php
+                                        $replyAuthor = $reply->user;
+                                        $replyInitials = collect(explode(' ', trim($replyAuthor->name ?? 'U')))
+                                            ->filter()
+                                            ->map(fn ($w) => strtoupper(substr($w, 0, 1)))
+                                            ->take(2)
+                                            ->implode('');
+
+                                        $canDeleteReply = auth()->check() && (
+                                            auth()->id() === $reply->user_id ||
+                                            auth()->id() === $product->user_id ||
+                                            auth()->user()->isStaff()
+                                        );
+
+                                        $deleteReplyUrl = \Illuminate\Support\Facades\Route::has('comments.destroy')
+                                            ? route('comments.destroy', $reply)
+                                            : route('products.comments.destroy', [$product, $reply]);
+
+                                        $formattedReplyBody = preg_replace(
+                                            '/@([a-zA-Z0-9_.-]+)/',
+                                            '<span class="font-mono font-semibold text-cobalt dark:text-tag">@$1</span>',
+                                            nl2br(e($reply->body))
+                                        );
+                                    @endphp
+
+                                    <div id="comment-{{ $reply->id }}" class="flex items-start gap-2.5">
+                                        @if ($replyAuthor?->avatar_url)
+                                            <img
+                                                src="{{ $replyAuthor->avatar_url }}"
+                                                alt="{{ $replyAuthor->name }}"
+                                                class="h-7 w-7 shrink-0 border border-ink object-cover dark:border-neutral-700"
+                                            >
+                                        @else
+                                            <span class="grid h-7 w-7 shrink-0 place-items-center bg-neutral-800 font-mono text-[10px] font-bold text-white dark:bg-neutral-200 dark:text-black">
+                                                {{ $replyInitials ?: 'U' }}
+                                            </span>
+                                        @endif
+
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex flex-wrap items-center gap-1.5">
+                                                @if ($replyAuthor?->username)
+                                                    <a href="{{ route('sellers.show', $replyAuthor->username) }}" class="text-xs font-bold hover:underline sm:text-sm">
+                                                        {{ $replyAuthor->name }}
+                                                    </a>
+                                                    <span class="font-mono text-[11px] text-neutral-500">
+                                                        {{ '@' . $replyAuthor->username }}
+                                                    </span>
+                                                @else
+                                                    <span class="text-xs font-bold sm:text-sm">
+                                                        {{ $replyAuthor->name ?? 'Pengguna' }}
+                                                    </span>
+                                                @endif
+
+                                                @if ($reply->user_id === $product->user_id)
+                                                    <span class="bg-tag px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black">
+                                                        Penjual
+                                                    </span>
+                                                @endif
+
+                                                @if ($replyAuthor?->isStaff())
+                                                    <span class="border border-ink bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-white dark:border-neutral-600">
+                                                        {{ strtoupper($replyAuthor->role) }}
+                                                    </span>
+                                                @endif
+
+                                                @if ($reply->replyToUser)
+                                                    <span class="font-mono text-[11px] text-neutral-400">
+                                                        &rarr; membalas
+                                                        <span class="font-semibold text-cobalt dark:text-tag">
+                                                            {{ $reply->replyToUser->username ? '@' . $reply->replyToUser->username : $reply->replyToUser->name }}
+                                                        </span>
+                                                    </span>
+                                                @endif
+
+                                                <span class="font-mono text-[11px] text-neutral-400">
+                                                    · {{ $reply->created_at?->diffForHumans() }}
+                                                </span>
+                                            </div>
+
+                                            <div class="mt-1 break-words text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">
+                                                {!! $formattedReplyBody !!}
+                                            </div>
+
+                                            <div class="mt-1.5 flex items-center gap-4 font-mono text-[11px]">
+                                                @auth
+                                                    <button
+                                                        type="button"
+                                                        @click="openReply({{ $comment->id }}, {{ $reply->user_id }}, @js($replyAuthor?->username ? '@' . $replyAuthor->username : ($replyAuthor?->name ?? 'Pengguna')))"
+                                                        class="font-semibold uppercase tracking-wider text-neutral-500 transition hover:text-cobalt dark:hover:text-tag"
+                                                    >
+                                                        Balas
+                                                    </button>
+                                                @endauth
+
+                                                @if ($canDeleteReply)
+                                                    <form
+                                                        action="{{ $deleteReplyUrl }}"
+                                                        method="POST"
+                                                        onsubmit="return confirm('Hapus balasan ini?')"
+                                                    >
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button
+                                                            type="submit"
+                                                            class="font-semibold uppercase tracking-wider text-neutral-400 transition hover:text-red-600 dark:hover:text-red-400"
+                                                        >
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        {{-- Form Balas Komentar (Muncul Saat Klik "Balas") --}}
+                        @auth
+                            <div
+                                x-show="activeThreadId === {{ $comment->id }}"
+                                x-cloak
+                                class="ml-4 mt-4 border-l-2 border-cobalt pl-4 dark:border-tag sm:ml-6 sm:pl-5"
+                            >
+                                <form action="{{ route('products.comments.store', $product) }}" method="POST" class="space-y-2.5 bg-bone/60 p-3.5 dark:bg-black/70">
+                                    @csrf
+                                    <input type="hidden" name="parent_id" value="{{ $comment->id }}">
+                                    <input type="hidden" name="reply_to_user_id" :value="replyToUserId">
+                                    <input type="hidden" name="reply_to_label" :value="replyToLabel">
+
+                                    <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
+                                        <span class="text-neutral-600 dark:text-neutral-300">
+                                            Membalas <strong class="text-cobalt dark:text-tag" x-text="replyToLabel"></strong>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            @click="closeReply()"
+                                            class="text-neutral-400 hover:text-ink dark:hover:text-white"
+                                        >
+                                            ✕ Batal
+                                        </button>
+                                    </div>
+
+                                    <textarea
+                                        id="reply-input-{{ $comment->id }}"
+                                        name="body"
+                                        rows="2"
+                                        maxlength="1000"
+                                        required
+                                        placeholder="Tulis balasanmu di sini..."
+                                        class="w-full border border-neutral-300 bg-white p-2.5 text-sm outline-none focus:border-ink dark:border-neutral-700 dark:bg-neutral-950 dark:focus:border-tag"
+                                    >{{ (int) old('parent_id') === $comment->id ? old('body') : '' }}</textarea>
+
+                                    @if ((int) old('parent_id') === $comment->id)
+                                        @error('body')
+                                            <p class="font-mono text-xs text-red-600 dark:text-red-400">{{ $message }}</p>
+                                        @enderror
+                                    @endif
+
+                                    <div class="flex justify-end">
+                                        <button
+                                            type="submit"
+                                            class="inline-flex h-8 items-center bg-ink px-4 font-mono text-[11px] font-semibold uppercase tracking-wider text-white transition hover:bg-cobalt dark:bg-tag dark:text-black dark:hover:opacity-90"
+                                        >
+                                            Kirim Balasan
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        @endauth
+                    </article>
+                @empty
+                    <div class="border border-dashed border-neutral-300 py-10 text-center dark:border-neutral-800">
+                        <p class="font-mono text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                            Belum ada komentar pada barang ini
+                        </p>
+                        <p class="mt-1 text-xs text-neutral-400">
+                            Jadilah yang pertama bertanya kepada penjual!
+                        </p>
+                    </div>
+                @endforelse
             </div>
         </div>
     </div>

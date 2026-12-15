@@ -6,9 +6,11 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Product;
 use App\Models\ProductWhatsappClick;
+use App\Models\UserNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ChatController extends Controller
 {
@@ -99,14 +101,53 @@ class ChatController extends Controller
             'body.max'      => 'Pesan maksimal 2000 karakter.',
         ]);
 
+        $cleanBody = trim($validated['body']);
+
         $message = $conversation->messages()->create([
             'sender_id' => $user->id,
-            'body'      => trim($validated['body']),
+            'body'      => $cleanBody,
         ]);
 
         $conversation->update([
             'last_message_at' => now(),
         ]);
+
+        // Kirim notifikasi chat masuk ke lawan bicara
+        $recipientId = $conversation->buyer_id === $user->id
+            ? $conversation->seller_id
+            : $conversation->buyer_id;
+
+        if ($recipientId && $recipientId !== $user->id) {
+            $conversation->loadMissing('product');
+            $chatUrl = route('chat.index', ['c' => $conversation->id]);
+            $productTitle = $conversation->product?->title ?? 'Barang';
+            $preview = Str::limit($cleanBody, 90);
+            $notifBody = "Tentang \"{$productTitle}\": \"{$preview}\"";
+
+            $existingUnread = UserNotification::where('user_id', $recipientId)
+                ->where('type', 'chat')
+                ->where('url', $chatUrl)
+                ->whereNull('read_at')
+                ->first();
+
+            if ($existingUnread) {
+                $existingUnread->update([
+                    'actor_id'   => $user->id,
+                    'title'      => "Pesan baru dari {$user->name}",
+                    'body'       => $notifBody,
+                    'created_at' => now(),
+                ]);
+            } else {
+                UserNotification::sendTo(
+                    userId: $recipientId,
+                    type: 'chat',
+                    title: "Pesan baru dari {$user->name}",
+                    body: $notifBody,
+                    url: $chatUrl,
+                    actorId: $user->id
+                );
+            }
+        }
 
         if ($request->expectsJson()) {
             return response()->json([

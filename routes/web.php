@@ -9,6 +9,8 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BoostController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ProductCommentController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SellerController;
@@ -66,6 +68,20 @@ Route::middleware('auth')->group(function () {
         ->whereNumber('warning')
         ->name('warnings.dismiss');
 
+    // Riwayat Notifikasi
+    Route::get('/notifikasi', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'read'])
+        ->whereNumber('notification')
+        ->name('notifications.read');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+    Route::delete('/notifikasi/{notification}', [NotificationController::class, 'destroy'])
+        ->whereNumber('notification')
+        ->name('notifications.destroy');
+    Route::delete('/notifikasi-dibaca', [NotificationController::class, 'clearRead'])
+        ->name('notifications.clear-read');
+
     // Verifikasi OTP
     Route::get('/verifikasi-otp', [OtpController::class, 'show'])->name('otp.notice');
     Route::post('/verifikasi-otp', [OtpController::class, 'verify'])->middleware('throttle:6,1')->name('otp.verify');
@@ -92,6 +108,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/barang/{product}/terjual', [DashboardController::class, 'markSold'])->whereNumber('product')->name('products.mark-sold');
         Route::post('/barang/{product}/tersedia', [DashboardController::class, 'markAvailable'])->whereNumber('product')->name('products.mark-available');
 
+        // Komentar & Balasan Produk
+        Route::post('/barang/{product}/komentar', [ProductCommentController::class, 'store'])
+            ->whereNumber('product')
+            ->middleware('throttle:30,1')
+            ->name('products.comments.store');
+        Route::delete('/barang/{product}/komentar/{comment}', [ProductCommentController::class, 'destroy'])
+            ->whereNumber(['product', 'comment'])
+            ->name('products.comments.destroy');
+
         // Chat Web & Pencatat Klik WhatsApp
         Route::get('/chat', [ChatController::class, 'index'])->name('chat.index');
         Route::post('/barang/{product}/chat', [ChatController::class, 'start'])->whereNumber('product')->name('chat.start');
@@ -107,6 +132,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/users/{user}/ban', [AdminController::class, 'banUser'])->whereNumber('user')->name('users.ban');
             Route::post('/users/{user}/unban', [AdminController::class, 'unbanUser'])->whereNumber('user')->name('users.unban');
             Route::post('/users/{user}/warn', [AdminController::class, 'warnUser'])->whereNumber('user')->name('users.warn');
+            Route::post('/pengumuman', [NotificationController::class, 'storeAnnouncement'])->name('announcements.store');
         });
     });
 });
