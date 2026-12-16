@@ -211,7 +211,7 @@
                     <legend class="mb-2 font-mono text-[11px] uppercase tracking-[.18em] text-neutral-500">Urutkan</legend>
                     <select
                         name="sort"
-                        class="h-10 w-full border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:focus-within:border-tag"
+                        class="h-10 w-full border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-tag"
                     >
                         <option value="newest" @selected(request('sort', 'newest') === 'newest')>Terbaru</option>
                         <option value="cheap" @selected(request('sort') === 'cheap')>Harga termurah</option>
@@ -325,45 +325,59 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Bidirectional Sticky Sidebar (Filter tetap utuh & ikut bergeser saat halaman di-scroll)
+    // 1. Independent Sidebar Scroll on Hover + Sticky Lock on Right Scroll
+    const katalogSection = document.getElementById('katalog');
     const sidebar = document.getElementById('catalog-filter-sidebar');
-    if (sidebar) {
+
+    if (katalogSection && sidebar) {
         const TOP_OFFSET = 80;     // 5rem (lg:top-20)
         const BOTTOM_OFFSET = 24;  // jarak aman dari bawah layar
-        let lastScrollY = window.scrollY;
         let currentTop = TOP_OFFSET;
 
-        const updateStickySidebar = () => {
-            if (window.innerWidth < 1024) {
-                sidebar.style.top = '';
-                lastScrollY = window.scrollY;
-                currentTop = TOP_OFFSET;
-                return;
-            }
-
-            const sidebarHeight = sidebar.offsetHeight;
-            const viewportHeight = window.innerHeight;
-            const scrollY = window.scrollY;
-            const deltaY = scrollY - lastScrollY;
-            lastScrollY = scrollY;
-
-            if (sidebarHeight + TOP_OFFSET + BOTTOM_OFFSET <= viewportHeight) {
-                currentTop = TOP_OFFSET;
-                sidebar.style.top = `${TOP_OFFSET}px`;
-                return;
-            }
-
-            const minTop = viewportHeight - sidebarHeight - BOTTOM_OFFSET;
-            currentTop = Math.min(TOP_OFFSET, Math.max(minTop, currentTop - deltaY));
-            sidebar.style.top = `${currentTop}px`;
+        const getMinTop = () => {
+            const available = window.innerHeight - sidebar.offsetHeight - BOTTOM_OFFSET;
+            return Math.min(TOP_OFFSET, available);
         };
 
-        window.addEventListener('scroll', updateStickySidebar, { passive: true });
-        window.addEventListener('resize', updateStickySidebar, { passive: true });
-        if ('ResizeObserver' in window) {
-            new ResizeObserver(updateStickySidebar).observe(sidebar);
-        }
-        updateStickySidebar();
+        const applyTop = (nextTop) => {
+            const minTop = getMinTop();
+            currentTop = Math.min(TOP_OFFSET, Math.max(minTop, nextTop));
+            sidebar.style.top = window.innerWidth >= 1024 ? `${currentTop}px` : '';
+        };
+
+        // Saat kursor berada di atas panel Filter kiri, scroll hanya menggeser Filter sampai mentok
+        sidebar.addEventListener('wheel', (e) => {
+            if (window.innerWidth < 1024) return;
+
+            const minTop = getMinTop();
+            if (minTop >= TOP_OFFSET) return; // Filter sudah muat penuh di layar
+
+            const deltaY = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+            const targetTop = Math.min(TOP_OFFSET, Math.max(minTop, currentTop - deltaY));
+
+            // Jika belum mentok atas/bawah, tahan scroll halaman kanan dan geser panel kiri saja
+            if (Math.abs(targetTop - currentTop) > 0.5) {
+                e.preventDefault();
+                applyTop(targetTop);
+            }
+        }, { passive: false });
+
+        // Saat halaman utama (kanan) di-scroll, kiri tetap diam di posisinya;
+        // hanya reset kembali ke TOP_OFFSET jika user scroll naik sampai ke atas Hero
+        window.addEventListener('scroll', () => {
+            if (window.innerWidth < 1024) return;
+
+            const katalogTop = katalogSection.getBoundingClientRect().top;
+            if (katalogTop > TOP_OFFSET && currentTop !== TOP_OFFSET) {
+                applyTop(TOP_OFFSET);
+            }
+        }, { passive: true });
+
+        window.addEventListener('resize', () => {
+            applyTop(currentTop);
+        }, { passive: true });
+
+        applyTop(TOP_OFFSET);
     }
 
     // 2. Infinite Scroll Katalog
