@@ -104,7 +104,7 @@
     @endif
 
     {{-- KATALOG --}}
-    <section id="katalog" class="mt-8 scroll-mt-24 lg:grid lg:grid-cols-[16rem_1fr] lg:gap-8">
+    <section id="katalog" class="mt-8 scroll-mt-24 lg:grid lg:grid-cols-[16rem_1fr] lg:items-start lg:gap-8">
         {{-- Backdrop Filter Mobile --}}
         <div
             x-show="filterOpen"
@@ -114,10 +114,10 @@
             class="fixed inset-0 z-40 bg-black/70 lg:hidden"
         ></div>
 
-        {{-- Sidebar Filter --}}
+        {{-- Sidebar Filter (Scroll Mandiri di Desktop) --}}
         <aside
             :class="filterOpen ? 'translate-y-0' : 'translate-y-full lg:translate-y-0'"
-            class="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto border-t border-ink bg-bone p-5 transition-transform duration-300 dark:border-neutral-700 dark:bg-black lg:sticky lg:top-20 lg:z-10 lg:max-h-none lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:dark:bg-transparent"
+            class="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto overscroll-contain border-t border-ink bg-bone p-5 transition-transform duration-300 [scrollbar-color:rgba(120,120,120,0.4)_transparent] [scrollbar-width:thin] dark:border-neutral-700 dark:bg-black lg:sticky lg:top-20 lg:z-10 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:pr-2 lg:dark:bg-transparent"
         >
             <div class="mb-4 flex items-center justify-between border-b border-ink pb-2 dark:border-neutral-700">
                 <h2 class="text-2xl font-black uppercase tracking-tight [font-stretch:75%]">Filter</h2>
@@ -138,7 +138,7 @@
                 </div>
             </div>
 
-            <form action="{{ route('home') }}#katalog" method="GET" class="space-y-6">
+            <form action="{{ route('home') }}#katalog" method="GET" class="space-y-6 pb-2">
                 @if(request('q'))
                     <input type="hidden" name="q" value="{{ request('q') }}">
                 @endif
