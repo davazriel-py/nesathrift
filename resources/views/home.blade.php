@@ -114,10 +114,11 @@
             class="fixed inset-0 z-40 bg-black/70 lg:hidden"
         ></div>
 
-        {{-- Sidebar Filter (Scroll Mandiri di Desktop) --}}
+        {{-- Sidebar Filter --}}
         <aside
+            id="catalog-filter-sidebar"
             :class="filterOpen ? 'translate-y-0' : 'translate-y-full lg:translate-y-0'"
-            class="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto overscroll-contain border-t border-ink bg-bone p-5 transition-transform duration-300 [scrollbar-color:rgba(120,120,120,0.4)_transparent] [scrollbar-width:thin] dark:border-neutral-700 dark:bg-black lg:sticky lg:top-20 lg:z-10 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:pr-2 lg:dark:bg-transparent"
+            class="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto border-t border-ink bg-bone p-5 transition-transform duration-300 dark:border-neutral-700 dark:bg-black lg:sticky lg:top-20 lg:z-10 lg:max-h-none lg:self-start lg:overflow-visible lg:border-0 lg:bg-transparent lg:p-0 lg:dark:bg-transparent"
         >
             <div class="mb-4 flex items-center justify-between border-b border-ink pb-2 dark:border-neutral-700">
                 <h2 class="text-2xl font-black uppercase tracking-tight [font-stretch:75%]">Filter</h2>
@@ -138,7 +139,7 @@
                 </div>
             </div>
 
-            <form action="{{ route('home') }}#katalog" method="GET" class="space-y-6 pb-2">
+            <form action="{{ route('home') }}#katalog" method="GET" class="space-y-6">
                 @if(request('q'))
                     <input type="hidden" name="q" value="{{ request('q') }}">
                 @endif
@@ -210,7 +211,7 @@
                     <legend class="mb-2 font-mono text-[11px] uppercase tracking-[.18em] text-neutral-500">Urutkan</legend>
                     <select
                         name="sort"
-                        class="h-10 w-full border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:focus:border-tag"
+                        class="h-10 w-full border border-neutral-300 bg-white px-2.5 text-sm outline-none focus:border-ink dark:border-neutral-800 dark:bg-neutral-950 dark:focus-within:border-tag"
                     >
                         <option value="newest" @selected(request('sort', 'newest') === 'newest')>Terbaru</option>
                         <option value="cheap" @selected(request('sort') === 'cheap')>Harga termurah</option>
@@ -324,6 +325,48 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    // 1. Bidirectional Sticky Sidebar (Filter tetap utuh & ikut bergeser saat halaman di-scroll)
+    const sidebar = document.getElementById('catalog-filter-sidebar');
+    if (sidebar) {
+        const TOP_OFFSET = 80;     // 5rem (lg:top-20)
+        const BOTTOM_OFFSET = 24;  // jarak aman dari bawah layar
+        let lastScrollY = window.scrollY;
+        let currentTop = TOP_OFFSET;
+
+        const updateStickySidebar = () => {
+            if (window.innerWidth < 1024) {
+                sidebar.style.top = '';
+                lastScrollY = window.scrollY;
+                currentTop = TOP_OFFSET;
+                return;
+            }
+
+            const sidebarHeight = sidebar.offsetHeight;
+            const viewportHeight = window.innerHeight;
+            const scrollY = window.scrollY;
+            const deltaY = scrollY - lastScrollY;
+            lastScrollY = scrollY;
+
+            if (sidebarHeight + TOP_OFFSET + BOTTOM_OFFSET <= viewportHeight) {
+                currentTop = TOP_OFFSET;
+                sidebar.style.top = `${TOP_OFFSET}px`;
+                return;
+            }
+
+            const minTop = viewportHeight - sidebarHeight - BOTTOM_OFFSET;
+            currentTop = Math.min(TOP_OFFSET, Math.max(minTop, currentTop - deltaY));
+            sidebar.style.top = `${currentTop}px`;
+        };
+
+        window.addEventListener('scroll', updateStickySidebar, { passive: true });
+        window.addEventListener('resize', updateStickySidebar, { passive: true });
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(updateStickySidebar).observe(sidebar);
+        }
+        updateStickySidebar();
+    }
+
+    // 2. Infinite Scroll Katalog
     const grid = document.getElementById('catalog-grid');
     const statusBox = document.getElementById('infinite-scroll-status');
     if (!grid || !statusBox) return;
