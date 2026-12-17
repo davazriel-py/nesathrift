@@ -132,12 +132,6 @@
             <div class="flex items-center gap-1.5 font-mono text-xs">
                 <a
                     href="{{ route('sellers.show', ['user' => $seller->username]) }}"
-                    class="px-3 py-1.5 uppercase transition {{ $tab === 'all' ? 'bg-ink font-semibold text-white dark:bg-tag dark:text-black' : 'border border-neutral-300 hover:border-ink dark:border-neutral-800 dark:hover:border-white' }}"
-                >
-                    Semua ({{ $totalCount }})
-                </a>
-                <a
-                    href="{{ route('sellers.show', ['user' => $seller->username, 'tab' => 'tersedia']) }}"
                     class="px-3 py-1.5 uppercase transition {{ $tab === 'tersedia' ? 'bg-ink font-semibold text-white dark:bg-tag dark:text-black' : 'border border-neutral-300 hover:border-ink dark:border-neutral-800 dark:hover:border-white' }}"
                 >
                     Tersedia ({{ $availableCount }})
@@ -147,6 +141,12 @@
                     class="px-3 py-1.5 uppercase transition {{ $tab === 'terjual' ? 'bg-ink font-semibold text-white dark:bg-tag dark:text-black' : 'border border-neutral-300 hover:border-ink dark:border-neutral-800 dark:hover:border-white' }}"
                 >
                     Terjual ({{ $soldCount }})
+                </a>
+                <a
+                    href="{{ route('sellers.show', ['user' => $seller->username, 'tab' => 'all']) }}"
+                    class="px-3 py-1.5 uppercase transition {{ $tab === 'all' ? 'bg-ink font-semibold text-white dark:bg-tag dark:text-black' : 'border border-neutral-300 hover:border-ink dark:border-neutral-800 dark:hover:border-white' }}"
+                >
+                    Semua ({{ $totalCount }})
                 </a>
             </div>
         </div>

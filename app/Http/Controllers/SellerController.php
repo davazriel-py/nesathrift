@@ -23,12 +23,15 @@ class SellerController extends Controller
         $availableCount = $allProducts->reject(fn ($p) => $p->isSold())->count();
         $soldCount = $allProducts->filter(fn ($p) => $p->isSold())->count();
 
-        $tab = $request->query('tab', 'all');
+        $tab = $request->query('tab', 'tersedia');
+        if (! in_array($tab, ['tersedia', 'terjual', 'all'], true)) {
+            $tab = 'tersedia';
+        }
 
         $products = match ($tab) {
-            'tersedia' => $allProducts->reject(fn ($p) => $p->isSold())->values(),
-            'terjual'  => $allProducts->filter(fn ($p) => $p->isSold())->values(),
-            default    => $allProducts->sortBy(fn ($p) => $p->isSold() ? 1 : 0)->values(),
+            'terjual' => $allProducts->filter(fn ($p) => $p->isSold())->values(),
+            'all'     => $allProducts->sortBy(fn ($p) => $p->isSold() ? 1 : 0)->values(),
+            default   => $allProducts->reject(fn ($p) => $p->isSold())->values(),
         };
 
         return view('sellers.show', [

@@ -17,12 +17,14 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $categories = Category::withCount(['products' => function ($q) {
-            $q->whereHas('seller', fn ($s) => $s->whereNull('banned_at'));
+            $q->available()
+              ->whereHas('seller', fn ($s) => $s->whereNull('banned_at'));
         }])
             ->orderBy('id')
             ->get();
 
         $query = Product::with(['category', 'seller', 'images'])
+            ->available()
             ->whereHas('seller', fn ($q) => $q->whereNull('banned_at'));
 
         if ($request->filled('q')) {
@@ -67,12 +69,14 @@ class ProductController extends Controller
             ]);
         }
 
-        $latestProducts = Product::whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
+        $latestProducts = Product::available()
+            ->whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
             ->latest()
             ->take(5)
             ->get();
 
-        $totalProducts = Product::whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
+        $totalProducts = Product::available()
+            ->whereHas('seller', fn ($q) => $q->whereNull('banned_at'))
             ->count();
 
         return view('home', compact('products', 'categories', 'latestProducts', 'totalProducts'));
